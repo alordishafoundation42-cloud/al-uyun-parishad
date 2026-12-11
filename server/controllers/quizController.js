@@ -4,6 +4,25 @@ const QuizAttempt = require('../models/QuizAttempt');
 const WebsiteSettings = require('../models/WebsiteSettings');
 const { getDBStatus } = require('../config/db');
 const store = require('../utils/store');
+const { DEFAULT_QUIZ_QUESTIONS } = require('../utils/defaultQuizQuestions');
+
+// Helper: Load active quiz questions (auto-seeds 20 default questions into DB if needed)
+const getActiveQuizQuestions = async () => {
+  if (getDBStatus()) {
+    try {
+      const keyedCount = await QuizQuestion.countDocuments({ questionKey: { $exists: true, $ne: null } });
+      if (keyedCount === 0) {
+        await QuizQuestion.deleteMany({ questionKey: { $exists: false } });
+        await QuizQuestion.insertMany(DEFAULT_QUIZ_QUESTIONS);
+      }
+      const dbQs = await QuizQuestion.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).lean();
+      if (dbQs.length > 0) return dbQs;
+    } catch (err) {
+      console.error('getActiveQuizQuestions error:', err.message);
+    }
+  }
+  return DEFAULT_QUIZ_QUESTIONS.filter(q => q.isActive);
+};
 
 // Helper: Distractor generator for Father questions (safe, no private data leaking)
 const getDistractors = (type, correctAnswer) => {
@@ -179,32 +198,15 @@ exports.startQuiz = async (req, res) => {
       } catch {}
     }
 
-    // 20 Open-ended questions (no options, English answer box)
-    // 17 from Registration info + 3 common questions
-    const questionsList = [
-      { id: 'reg_father_name', type: 'reg', question: 'তোমার বাবার সার্টিফিকেট অনুযায়ী নাম লিখ', placeholder: 'Write in English (e.g. Mohammad Abdur Rahman)', marks: 1 },
-      { id: 'reg_mother_name', type: 'reg', question: 'তোমার মায়ের সার্টিফিকেট অনুযায়ী নাম লিখ', placeholder: 'Write in English (e.g. Fatema Begum)', marks: 1 },
-      { id: 'reg_mother_mobile', type: 'reg', question: 'তোমার মায়ের মোবাইল নম্বর লিখ', placeholder: 'Write in English digits (e.g. 018XXXXXXXX)', marks: 1 },
-      { id: 'reg_father_degree', type: 'reg', question: 'তোমার বাবার সর্বচ্চ ডিগ্রির নাম লিখ', placeholder: 'Write in English (e.g. Kamil / Masters / Honours)', marks: 1 },
-      { id: 'reg_father_institution', type: 'reg', question: 'তোমার বাবা সর্বচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন', placeholder: 'Write institution name in English', marks: 1 },
-      { id: 'reg_mother_degree', type: 'reg', question: 'তোমার মায়ের সর্বচ্চ ডিগ্রি এর নাম লিখ', placeholder: 'Write in English (e.g. Kamil / Masters / Honours / HSC)', marks: 1 },
-      { id: 'reg_mother_institution', type: 'reg', question: 'তোমার মা সর্বচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছে', placeholder: 'Write institution name in English', marks: 1 },
-      { id: 'reg_village_ward', type: 'reg', question: 'তোমার গ্রামের / ওয়ার্ড এর নাম বিশুদ্ধ বানান সহ লিখ', placeholder: 'Write village/ward name in English', marks: 1 },
-      { id: 'reg_post_office', type: 'reg', question: 'তোমার গ্রামের পোস্ট অফিসের নাম ও নম্বর লিখ', placeholder: 'Write post office name & code in English (e.g. Muradpur 4211)', marks: 1 },
-      { id: 'reg_paternal_grandfather', type: 'reg', question: 'তোমার দাদার নাম লিখ', placeholder: 'Write in English', marks: 1 },
-      { id: 'reg_paternal_grandmother', type: 'reg', question: 'তোমার দাদির নাম লিখ', placeholder: 'Write in English', marks: 1 },
-      { id: 'reg_maternal_grandmother', type: 'reg', question: 'তোমার নানির নাম লিখ', placeholder: 'Write in English', marks: 1 },
-      { id: 'reg_maternal_grandfather', type: 'reg', question: 'তোমার নানার নাম লিখ', placeholder: 'Write in English', marks: 1 },
-      { id: 'reg_father_profession', type: 'reg', question: 'তোমার বাবার বর্তমান পেশার নাম লিখ', placeholder: 'Write in English (e.g. Teacher / Business)', marks: 1 },
-      { id: 'reg_mother_profession', type: 'reg', question: 'তোমার মায়ের বর্তমান পেশার নাম লিখ', placeholder: 'Write in English (e.g. Housewife / Teacher)', marks: 1 },
-      { id: 'reg_father_age', type: 'reg', question: 'সনদ অনুসারে তোমার বাবার বয়স কত', placeholder: 'Write age in English number (e.g. 45)', marks: 1 },
-      { id: 'reg_mother_age', type: 'reg', question: 'সনদ অনুসারে তোমার মায়ের বয়স কত', placeholder: 'Write age in English number (e.g. 38)', marks: 1 },
-      { id: 'common_1', type: 'common', question: 'মায়ের পায়ের নিচে সন্তানের বেহেস্ত এটি কার উক্তি', placeholder: 'Write answer in English', marks: 1 },
-      { id: 'common_2', type: 'common', question: 'মা বাবার অবাধ্য হওয়া কোন প্রকারের গুনাহ', placeholder: 'Write answer in English', marks: 1 },
-      { id: 'common_3', type: 'common', question: 'ভাই বোনের সুসম্পর্ক দেখলে কে বেশি খুশি হন', placeholder: 'Write answer in English', marks: 1 }
-    ];
-
-    const finalQuestions = questionsList;
+    // Load active questions from DB (or default 20 questions)
+    const activeQuestions = await getActiveQuizQuestions();
+    const finalQuestions = activeQuestions.map((q, idx) => ({
+      id: q.questionKey || String(q._id || `q_${idx}`),
+      type: q.questionType || (String(q.questionKey || '').startsWith('common_') ? 'common' : 'reg'),
+      question: q.question,
+      placeholder: q.placeholder || 'Write answer in English',
+      marks: q.marks || 1
+    }));
 
     const remainingSeconds = Math.max(0, Math.floor((new Date(attempt.expiresAt).getTime() - Date.now()) / 1000));
 
@@ -269,8 +271,15 @@ exports.submitQuiz = async (req, res) => {
       } catch {}
     }
 
+    const activeQuestions = await getActiveQuizQuestions();
+    const customAnswerMap = {};
+    activeQuestions.forEach(q => {
+      const key = q.questionKey || String(q._id);
+      if (q.correctAnswer) customAnswerMap[key] = q.correctAnswer;
+    });
+
     let totalScore = 0;
-    const totalPossibleMarks = 20;
+    const totalPossibleMarks = activeQuestions.length || 20;
     const evaluatedAnswers = [];
 
     const toEnglishDigits = (str) => {
@@ -330,16 +339,31 @@ exports.submitQuiz = async (req, res) => {
         return subDigits.slice(-10) === expDigits.slice(-10);
       }
 
+      const getAgeYears = (dobStr, storedAge) => {
+        if (dobStr) {
+          const dob = new Date(dobStr);
+          if (!isNaN(dob.getTime())) {
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const m = today.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+            if (age >= 0) return age;
+          }
+        }
+        const d = toEnglishDigits(storedAge || '').replace(/\D/g, '');
+        return d ? Number(d) : null;
+      };
+
       if (questionId === 'reg_father_age') {
         const subDigits = toEnglishDigits(submittedRaw).replace(/\D/g, '');
-        const expDigits = toEnglishDigits(reg.fatherAge || '').replace(/\D/g, '');
-        return Boolean(subDigits && expDigits && Number(subDigits) === Number(expDigits));
+        const expectedYears = getAgeYears(reg.fatherDob, reg.fatherAge);
+        return Boolean(subDigits && expectedYears !== null && Number(subDigits) === expectedYears);
       }
 
       if (questionId === 'reg_mother_age') {
         const subDigits = toEnglishDigits(submittedRaw).replace(/\D/g, '');
-        const expDigits = toEnglishDigits(reg.motherAge || '').replace(/\D/g, '');
-        return Boolean(subDigits && expDigits && Number(subDigits) === Number(expDigits));
+        const expectedYears = getAgeYears(reg.motherDob, reg.motherAge);
+        return Boolean(subDigits && expectedYears !== null && Number(subDigits) === expectedYears);
       }
 
       if (questionId === 'reg_father_degree') {
@@ -366,10 +390,18 @@ exports.submitQuiz = async (req, res) => {
       };
 
       const expectedVal = fieldMap[questionId];
-      if (!expectedVal) return false;
-      const expNorm = normalizeText(expectedVal);
-      if (!expNorm) return false;
-      return subNorm === expNorm;
+      if (expectedVal) {
+        const expNorm = normalizeText(expectedVal);
+        if (expNorm && subNorm === expNorm) return true;
+      }
+
+      // Fallback to custom correctAnswer if admin added/edited a custom question
+      if (customAnswerMap[questionId]) {
+        const expCustom = normalizeText(customAnswerMap[questionId]);
+        if (expCustom && subNorm === expCustom) return true;
+      }
+
+      return false;
     };
 
     answers.forEach(ans => {

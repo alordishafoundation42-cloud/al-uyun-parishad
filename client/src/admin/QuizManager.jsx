@@ -17,7 +17,9 @@ import {
   ExternalLink,
   Users,
   CheckCircle2,
-  PhoneCall
+  PhoneCall,
+  FileCheck,
+  X
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -33,6 +35,7 @@ export default function QuizManager() {
 
   const [questions, setQuestions] = useState([]);
   const [rankings, setRankings] = useState([]);
+  const [leaderboardQuestions, setLeaderboardQuestions] = useState([]);
   const [leaderboardStats, setLeaderboardStats] = useState({
     totalAttempts: 0,
     completedCount: 0,
@@ -41,13 +44,19 @@ export default function QuizManager() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
+  // Manual Answer Review modal state
+  const [reviewAttempt, setReviewAttempt] = useState(null);
+  const [reviewAnswers, setReviewAnswers] = useState([]);
+  const [savingReview, setSavingReview] = useState(false);
+
   // Question modal state
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState(null);
   const [questionForm, setQuestionForm] = useState({
     question: '',
     category: 'সাধারণ জ্ঞান',
-    options: ['', '', '', ''],
+    placeholder: 'Write answer in English',
+    options: [],
     correctAnswer: '',
     marks: 1,
     difficulty: 'সহজ',
@@ -97,6 +106,7 @@ export default function QuizManager() {
         if (rRes.data.success && rRes.data.data) {
           const lbData = rRes.data.data;
           setRankings(lbData.rankings || []);
+          setLeaderboardQuestions(lbData.questions || []);
           if (lbData.isPublished !== undefined) {
             setQuizSettings(prev => ({ ...prev, isQuizResultsPublished: lbData.isPublished }));
           }
@@ -158,8 +168,8 @@ export default function QuizManager() {
   // Question CRUD
   const handleSaveQuestion = async (e) => {
     e.preventDefault();
-    if (!questionForm.correctAnswer) {
-      alert('সঠিক উত্তরটি নির্বাচন করুন।');
+    if (!questionForm.question || !questionForm.question.trim()) {
+      alert('প্রশ্নের লেখাটি দিন।');
       return;
     }
 
@@ -176,6 +186,65 @@ export default function QuizManager() {
       loadData();
     } catch (err) {
       alert(err.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
+  };
+
+  // Open manual answer review modal for a participant
+  const openReviewModal = (rankingRow) => {
+    const qSource = leaderboardQuestions.length > 0
+      ? leaderboardQuestions
+      : questions.map(q => ({ id: q.questionKey || String(q._id), question: q.question, marks: q.marks || 1 }));
+
+    const existingMap = {};
+    (rankingRow.answers || []).forEach(a => {
+      existingMap[a.questionId] = a;
+    });
+
+    const merged = qSource.map((q) => {
+      const ans = existingMap[q.id];
+      return {
+        questionId: q.id,
+        questionText: q.question,
+        expectedAnswer: rankingRow.expectedAnswers?.[q.id] || '',
+        selectedOption: ans?.selectedOption || '',
+        isCorrect: Boolean(ans?.isCorrect),
+        marksObtained: ans?.isCorrect ? (q.marks || 1) : 0,
+        marks: q.marks || 1
+      };
+    });
+
+    setReviewAttempt(rankingRow);
+    setReviewAnswers(merged);
+  };
+
+  const toggleReviewAnswer = (questionId, forceCorrect) => {
+    setReviewAnswers(prev =>
+      prev.map(a =>
+        a.questionId === questionId
+          ? { ...a, isCorrect: forceCorrect, marksObtained: forceCorrect ? (a.marks || 1) : 0 }
+          : a
+      )
+    );
+  };
+
+  const handleSaveReview = async () => {
+    if (!reviewAttempt) return;
+    setSavingReview(true);
+    try {
+      const payload = reviewAnswers.map(a => ({
+        questionId: a.questionId,
+        selectedOption: a.selectedOption,
+        isCorrect: a.isCorrect,
+        marksObtained: a.isCorrect ? (a.marks || 1) : 0
+      }));
+      const res = await api.put(`/admin/quiz/attempts/${reviewAttempt.attemptId}/review`, { answers: payload });
+      setMessage(res.data?.message || 'ম্যানুয়াল যাচাই সংরক্ষিত হয়েছে।');
+      setReviewAttempt(null);
+      loadData();
+    } catch (err) {
+      alert(err.message || 'ম্যানুয়াল যাচাই সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setSavingReview(false);
     }
   };
 
@@ -437,22 +506,38 @@ export default function QuizManager() {
                   </div>
                 </div>
 
-                <h3 className="font-bold text-slate-900 text-sm">{q.question}</h3>
+                <h3 className="font-bold text-slate-900 text-sm">
+                  <span className="text-emerald-700 font-mono mr-1.5">#{toBangla(idx + 1)}</span>
+                  {q.question}
+                </h3>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  {q.options?.map((opt, oIdx) => (
-                    <div
-                      key={oIdx}
-                      className={`p-2 rounded-lg border text-[11px] ${
-                        opt === q.correctAnswer
-                          ? 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {opt} {opt === q.correctAnswer && '✓ (সঠিক)'}
+                {Array.isArray(q.options) && q.options.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {q.options.map((opt, oIdx) => (
+                      <div
+                        key={oIdx}
+                        className={`p-2 rounded-lg border text-[11px] ${
+                          opt === q.correctAnswer
+                            ? 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900'
+                            : 'bg-slate-50 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {opt} {opt === q.correctAnswer && '✓ (সঠিক)'}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+                    <div className="text-slate-500">
+                      ধরন: <strong className="text-slate-700">{q.questionType === 'reg' ? 'রেজিস্ট্রেশন তথ্যভিত্তিক (English Box)' : 'সাধারণ প্রশ্ন (English Box)'}</strong>
                     </div>
-                  ))}
-                </div>
+                    {q.correctAnswer && (
+                      <div className="text-emerald-800">
+                        নমুনা উত্তর: <strong className="font-mono">{q.correctAnswer}</strong>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -588,6 +673,7 @@ export default function QuizManager() {
                       <th className="text-center">প্রাপ্ত স্কোর</th>
                       <th>সময় লেগেছে</th>
                       <th>স্বীকৃতি / পুরস্কার</th>
+                      <th className="text-right">উত্তরপত্র যাচাই</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -664,6 +750,15 @@ export default function QuizManager() {
                             <span className="text-[11px] text-slate-500">সাধারণ অংশগ্রহণকারী</span>
                           )}
                         </td>
+                        <td className="text-right">
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(r)}
+                            className="btn btn-xs bg-emerald-800 hover:bg-emerald-900 text-white font-semibold"
+                          >
+                            <FileCheck className="w-3.5 h-3.5 mr-1" /> উত্তর দেখুন / যাচাই
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -689,51 +784,69 @@ export default function QuizManager() {
                   type="text"
                   value={questionForm.question}
                   onChange={(e) => setQuestionForm({ ...questionForm, question: e.target.value })}
-                  placeholder="যেমন: পবিত্র কুরআনুল কারিম কোন মাসে নাজিল হয়?"
+                  placeholder="প্রশ্ন লিখুন..."
                   className="input input-bordered input-sm w-full"
                   required
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">ক্যাটাগরি</label>
+                  <input
+                    type="text"
+                    value={questionForm.category || ''}
+                    onChange={(e) => setQuestionForm({ ...questionForm, category: e.target.value })}
+                    className="input input-bordered input-sm w-full"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">নম্বর (Marks)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={questionForm.marks || 1}
+                    onChange={(e) => setQuestionForm({ ...questionForm, marks: Number(e.target.value) || 1 })}
+                    className="input input-bordered input-sm w-full font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="font-semibold block mb-1">ক্যাটাগরি</label>
+                <label className="font-semibold block mb-1">উত্তর বক্সের হিন্ট (Placeholder — ইংরেজিতে)</label>
                 <input
                   type="text"
-                  value={questionForm.category}
-                  onChange={(e) => setQuestionForm({ ...questionForm, category: e.target.value })}
+                  value={questionForm.placeholder || ''}
+                  onChange={(e) => setQuestionForm({ ...questionForm, placeholder: e.target.value })}
+                  placeholder="Write answer in English"
                   className="input input-bordered input-sm w-full"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="font-semibold block">৪টি বিকল্প উত্তর *</label>
-                {questionForm.options.map((opt, i) => (
-                  <div key={i} className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="correctAnswerSelect"
-                      checked={questionForm.correctAnswer === opt && opt !== ''}
-                      onChange={() => setQuestionForm({ ...questionForm, correctAnswer: opt })}
-                      title="সঠিক উত্তর হিসেবে চিহ্নিত করুন"
-                      className="radio radio-xs radio-primary"
-                    />
-                    <input
-                      type="text"
-                      value={opt}
-                      onChange={(e) => {
-                        const newOpts = [...questionForm.options];
-                        newOpts[i] = e.target.value;
-                        setQuestionForm({ ...questionForm, options: newOpts });
-                      }}
-                      placeholder={`বিকল্প ${toBangla(i + 1)}`}
-                      className="input input-bordered input-sm flex-1"
-                      required
-                    />
-                  </div>
-                ))}
+              <div>
+                <label className="font-semibold block mb-1">
+                  সঠিক / নমুনা উত্তর (ইংরেজিতে)
+                </label>
+                <input
+                  type="text"
+                  value={questionForm.correctAnswer || ''}
+                  onChange={(e) => setQuestionForm({ ...questionForm, correctAnswer: e.target.value })}
+                  placeholder="রেজিস্ট্রেশন প্রশ্নের ক্ষেত্রে ফাঁকা রাখুন; সাধারণ প্রশ্নে ইংরেজি উত্তর দিন"
+                  className="input input-bordered input-sm w-full"
+                />
                 <span className="text-[11px] text-slate-400">
-                  * যে অপশনটি সঠিক উত্তর, তার বাম পাশের রেডিও বাটনে টিক দিন।
+                  * রেজিস্ট্রেশন-ভিত্তিক প্রশ্নের উত্তর ফরম থেকে স্বয়ংক্রিয়ভাবে যাচাই হয়।
                 </span>
+              </div>
+
+              <div className="flex items-center space-x-2 pt-1">
+                <input
+                  type="checkbox"
+                  checked={questionForm.isActive !== false}
+                  onChange={(e) => setQuestionForm({ ...questionForm, isActive: e.target.checked })}
+                  className="checkbox checkbox-xs checkbox-primary"
+                />
+                <span className="font-medium text-slate-700">প্রশ্নটি কুইজে সক্রিয় রাখুন</span>
               </div>
 
               <div className="flex justify-end space-x-2 pt-3 border-t">
@@ -741,6 +854,121 @@ export default function QuizManager() {
                 <button type="submit" className="btn btn-xs btn-primary bg-emerald-800 text-white font-bold">সংরক্ষণ করুন</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Answer Review Modal */}
+      {reviewAttempt && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-5 sm:p-6 bg-emerald-950 text-white flex items-center justify-between">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold flex items-center space-x-2">
+                  <FileCheck className="w-5 h-5 text-gold-400" />
+                  <span>উত্তরপত্র পর্যালোচনা ও ম্যানুয়াল যাচাই</span>
+                </h2>
+                <p className="text-xs text-emerald-200 mt-0.5">
+                  অংশগ্রহণকারী: <strong className="text-white">{reviewAttempt.childName}</strong> | পিতা: {reviewAttempt.fatherName} ({reviewAttempt.registrationNumber})
+                </p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <div className="px-3 py-1.5 rounded-xl bg-emerald-900 border border-gold-500/40 text-xs font-mono font-bold text-gold-300">
+                  স্কোর: {toBangla(reviewAnswers.filter(a => a.isCorrect).reduce((s, a) => s + (a.marks || 1), 0))} / {toBangla(reviewAnswers.length || 20)}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReviewAttempt(null)}
+                  className="p-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Answers List */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-3 flex-1 bg-slate-50">
+              {reviewAnswers.map((item, idx) => (
+                <div
+                  key={item.questionId}
+                  className={`p-4 rounded-2xl border bg-white shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    item.isCorrect ? 'border-emerald-200' : 'border-slate-200'
+                  }`}
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="text-xs font-bold text-slate-900">
+                      <span className="text-emerald-800 font-mono mr-1.5">#{toBangla(idx + 1)}</span>
+                      {item.questionText}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <span className="text-[10px] text-slate-400 block">অংশগ্রহণকারীর উত্তর:</span>
+                        <span className={`font-mono font-semibold ${item.selectedOption ? 'text-slate-900' : 'text-slate-400 italic'}`}>
+                          {item.selectedOption || '(উত্তর দেওয়া হয়নি)'}
+                        </span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-emerald-50/50 border border-emerald-100">
+                        <span className="text-[10px] text-emerald-700 block">নিবন্ধিত / প্রত্যাশিত উত্তর:</span>
+                        <span className="font-mono font-semibold text-emerald-900">
+                          {item.expectedAnswer || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Manual Right / Wrong Toggle */}
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleReviewAnswer(item.questionId, true)}
+                      className={`btn btn-xs ${
+                        item.isCorrect
+                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          : 'btn-outline border-slate-300 text-slate-600'
+                      }`}
+                    >
+                      <CheckCircle className="w-3.5 h-3.5 mr-1" /> সঠিক
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleReviewAnswer(item.questionId, false)}
+                      className={`btn btn-xs ${
+                        !item.isCorrect
+                          ? 'bg-red-600 text-white border-red-600'
+                          : 'btn-outline border-slate-300 text-slate-600'
+                      }`}
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-1" /> ভুল
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 bg-white border-t border-slate-200 flex items-center justify-between">
+              <span className="text-xs text-slate-500">
+                বানান সামান্য ভিন্ন হলে বা হাতে যাচাই করে সঠিক/ভুল পরিবর্তন করে সংরক্ষণ করুন।
+              </span>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewAttempt(null)}
+                  className="btn btn-sm btn-ghost"
+                >
+                  বন্ধ করুন
+                </button>
+                <button
+                  type="button"
+                  disabled={savingReview}
+                  onClick={handleSaveReview}
+                  className="btn btn-sm bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-5"
+                >
+                  {savingReview ? <span className="loading loading-spinner loading-xs"></span> : 'ম্যানুয়াল স্কোর সংরক্ষণ করুন'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -26,12 +26,14 @@ exports.createRegistration = async (req, res) => {
       highestDegree,
       kamilSubject,
       fatherDegreeInstitution,
+      fatherDob,
       fatherAge,
       motherName,
       motherMobile,
       motherDegree,
       motherDegreeInstitution,
       motherProfession,
+      motherDob,
       motherAge,
       villageOrWard,
       postOffice,
@@ -152,6 +154,22 @@ exports.createRegistration = async (req, res) => {
     const totalFee = payingCount * 1000;
     const registrationNumber = await generateRegNumber();
 
+    const calculateAgeYears = (dobStr) => {
+      if (!dobStr) return '';
+      const dob = new Date(dobStr);
+      if (isNaN(dob.getTime())) return '';
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+        age--;
+      }
+      return age >= 0 ? String(age) : '';
+    };
+
+    const computedFatherAge = calculateAgeYears(fatherDob) || (fatherAge || '').trim();
+    const computedMotherAge = calculateAgeYears(motherDob) || (motherAge || '').trim();
+
     const registrationData = {
       registrationNumber,
       friendName: friendName.trim(),
@@ -161,13 +179,15 @@ exports.createRegistration = async (req, res) => {
       highestDegree,
       kamilSubject: highestDegree === 'কামিল' ? kamilSubject : null,
       fatherDegreeInstitution: (fatherDegreeInstitution || '').trim(),
-      fatherAge: (fatherAge || '').trim(),
+      fatherDob: (fatherDob || '').trim(),
+      fatherAge: computedFatherAge,
       motherName: (motherName || '').trim(),
       motherMobile: (motherMobile || '').replace(/\D/g, ''),
       motherDegree: (motherDegree || '').trim(),
       motherDegreeInstitution: (motherDegreeInstitution || '').trim(),
       motherProfession: (motherProfession || '').trim(),
-      motherAge: (motherAge || '').trim(),
+      motherDob: (motherDob || '').trim(),
+      motherAge: computedMotherAge,
       villageOrWard: (villageOrWard || '').trim(),
       postOffice: (postOffice || '').trim(),
       paternalGrandfatherName: (paternalGrandfatherName || '').trim(),

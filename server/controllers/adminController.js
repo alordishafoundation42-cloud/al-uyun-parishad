@@ -4,6 +4,7 @@ const QuizAttempt = require('../models/QuizAttempt');
 const WebsiteSettings = require('../models/WebsiteSettings');
 const { getDBStatus } = require('../config/db');
 const store = require('../utils/store');
+const { DEFAULT_QUIZ_QUESTIONS } = require('../utils/defaultQuizQuestions');
 const { sendPaymentConfirmationEmail, sendQuizResultEmail } = require('../utils/emailService');
 
 // 1. Dashboard Overview Stats
@@ -453,9 +454,63 @@ exports.exportRegistrationsCSV = async (req, res) => {
   }
 };
 
-// 10. Quiz Questions Management
+// Helper: Ensure 20 default questions are seeded in DB
+const loadOrSeedQuizQuestions = async () => {
+  if (getDBStatus()) {
+    try {
+      const keyedCount = await QuizQuestion.countDocuments({ questionKey: { $exists: true, $ne: null } });
+      if (keyedCount === 0) {
+        await QuizQuestion.deleteMany({ questionKey: { $exists: false } });
+        await QuizQuestion.insertMany(DEFAULT_QUIZ_QUESTIONS);
+      }
+      const list = await QuizQuestion.find().sort({ order: 1, createdAt: 1 }).lean();
+      if (list.length > 0) return list;
+    } catch (err) {
+      console.error('loadOrSeedQuizQuestions error:', err.message);
+    }
+  }
+  return DEFAULT_QUIZ_QUESTIONS.map((q, i) => ({ _id: q.questionKey || `q_${i}`, ...q }));
+};
+
+// Build expected answers map for a registration
+const buildExpectedAnswers = (reg, questionsList) => {
+  const expected = {};
+  if (reg) {
+    expected.reg_father_name = reg.friendName || '';
+    expected.reg_mother_name = reg.motherName || '';
+    expected.reg_mother_mobile = reg.motherMobile || '';
+    expected.reg_father_degree = reg.highestDegree || '';
+    expected.reg_father_institution = reg.fatherDegreeInstitution || '';
+    expected.reg_mother_degree = reg.motherDegree || '';
+    expected.reg_mother_institution = reg.motherDegreeInstitution || '';
+    expected.reg_village_ward = reg.villageOrWard || '';
+    expected.reg_post_office = reg.postOffice || '';
+    expected.reg_paternal_grandfather = reg.paternalGrandfatherName || '';
+    expected.reg_paternal_grandmother = reg.paternalGrandmotherName || '';
+    expected.reg_maternal_grandmother = reg.maternalGrandmotherName || '';
+    expected.reg_maternal_grandfather = reg.maternalGrandfatherName || '';
+    expected.reg_father_profession = reg.profession || '';
+    expected.reg_mother_profession = reg.motherProfession || '';
+    expected.reg_father_age = reg.fatherAge || '';
+    expected.reg_mother_age = reg.motherAge || '';
+  }
+  (questionsList || []).forEach(q => {
+    const key = q.questionKey || String(q._id);
+    if (!expected[key] && q.correctAnswer) {
+      expected[key] = q.correctAnswer;
+    }
+  });
+  return expected;
+};
+
+// 10. Quiz Questions Management (DB-backed)
 exports.getQuizQuestions = async (req, res) => {
-  return res.status(200).json({ success: true, data: store.questions });
+  try {
+    const list = await loadOrSeedQuizQuestions();
+    return res.status(200).json({ success: true, data: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'প্রশ্ন লোড করতে সমস্যা: ' + err.message });
+  }
 };
 
 // 10.1 Quiz Leaderboard & Real-time Attempts for Admin
@@ -474,7 +529,7 @@ exports.getQuizLeaderboard = async (req, res) => {
       attempts = [...store.attempts].sort((a, b) => (b.score || 0) - (a.score || 0) || (a.completionTime || 0) - (b.completionTime || 0));
     }
 
-    // Load registrations for father mapping
+    // Load registrations for father mapping & expected answers
     let registrations = [];
     if (getDBStatus()) {
       try {
@@ -491,6 +546,8 @@ exports.getQuizLeaderboard = async (req, res) => {
       if (r.registrationNumber) regMap[r.registrationNumber] = r;
     });
 
+    const questionsList = await loadOrSeedQuizQuestions();
+
     const formattedRankings = attempts.map((att, idx) => {
       const minutes = Math.floor((att.completionTime || 0) / 60);
       const seconds = (att.completionTime || 0) % 60;
@@ -505,13 +562,15 @@ exports.getQuizLeaderboard = async (req, res) => {
         fatherMobile: reg?.mobile || 'N/A',
         registrationNumber: reg?.registrationNumber || 'N/A',
         score: att.score || 0,
-        totalMarks: att.totalMarks || 20,
+        totalMarks: att.totalMarks || questionsList.length || 20,
         completionTime: `${minutes} মিনিট ${seconds} সেকেন্ড`,
         completionTimeSeconds: att.completionTime || 0,
         attemptStatus: att.attemptStatus,
         startedAt: att.startedAt,
         submittedAt: att.submittedAt,
         answersCount: Array.isArray(att.answers) ? att.answers.length : 0,
+        answers: Array.isArray(att.answers) ? att.answers : [],
+        expectedAnswers: buildExpectedAnswers(reg, questionsList),
         isWinner: idx < 3
       };
     });
@@ -534,6 +593,12 @@ exports.getQuizLeaderboard = async (req, res) => {
         completedCount: attempts.filter(a => a.attemptStatus === 'Completed').length,
         inProgressCount: attempts.filter(a => a.attemptStatus === 'InProgress').length,
         isPublished,
+        questions: questionsList.map(q => ({
+          id: q.questionKey || String(q._id),
+          question: q.question,
+          category: q.category,
+          marks: q.marks || 1
+        })),
         rankings: formattedRankings
       }
     });
@@ -546,26 +611,131 @@ exports.getQuizLeaderboard = async (req, res) => {
   }
 };
 
+// 10.2 Manual Answer Review & Score Override by Admin
+exports.reviewQuizAttempt = async (req, res) => {
+  try {
+    const attemptId = req.params.id;
+    const { answers = [] } = req.body;
+
+    let attempt = null;
+    if (getDBStatus()) {
+      try {
+        attempt = await QuizAttempt.findById(attemptId);
+      } catch {}
+    }
+    if (!attempt) {
+      attempt = store.attempts.find(a => String(a._id) === String(attemptId));
+    }
+
+    if (!attempt) {
+      return res.status(404).json({ success: false, message: 'কুইজ উত্তরপত্র পাওয়া যায়নি।' });
+    }
+
+    const updatedAnswers = answers.map(a => ({
+      questionId: String(a.questionId),
+      selectedOption: String(a.selectedOption || ''),
+      isCorrect: Boolean(a.isCorrect),
+      marksObtained: a.isCorrect ? (Number(a.marksObtained) || 1) : 0
+    }));
+
+    const newScore = updatedAnswers.reduce((sum, a) => sum + (a.isCorrect ? (a.marksObtained || 1) : 0), 0);
+
+    attempt.answers = updatedAnswers;
+    attempt.score = newScore;
+
+    if (getDBStatus() && typeof attempt.save === 'function') {
+      await attempt.save();
+    }
+
+    // Sync store if present
+    const storeIdx = store.attempts.findIndex(a => String(a._id) === String(attemptId));
+    if (storeIdx !== -1) {
+      store.attempts[storeIdx].answers = updatedAnswers;
+      store.attempts[storeIdx].score = newScore;
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `উত্তরপত্র ম্যানুয়াল যাচাই সম্পন্ন। নতুন স্কোর: ${newScore}`,
+      data: { score: newScore, answers: updatedAnswers }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'ম্যানুয়াল যাচাই সংরক্ষণে সমস্যা: ' + error.message });
+  }
+};
+
 exports.addQuizQuestion = async (req, res) => {
-  const q = { _id: 'iq_' + Date.now(), ...req.body };
-  store.questions.push(q);
-  return res.status(201).json({ success: true, message: 'প্রশ্ন যুক্ত হয়েছে।', data: q });
+  try {
+    const payload = {
+      questionKey: req.body.questionKey || `custom_${Date.now()}`,
+      questionType: req.body.questionType || 'custom',
+      order: Number(req.body.order) || 99,
+      question: String(req.body.question || '').trim(),
+      category: req.body.category || 'সাধারণ জ্ঞান',
+      placeholder: req.body.placeholder || 'Write answer in English',
+      options: Array.isArray(req.body.options) ? req.body.options : [],
+      correctAnswer: String(req.body.correctAnswer || '').trim(),
+      marks: Number(req.body.marks) || 1,
+      isActive: req.body.isActive !== false
+    };
+
+    if (getDBStatus()) {
+      const created = await QuizQuestion.create(payload);
+      return res.status(201).json({ success: true, message: 'প্রশ্ন যুক্ত হয়েছে।', data: created });
+    }
+    const q = { _id: 'iq_' + Date.now(), ...payload };
+    store.questions.push(q);
+    return res.status(201).json({ success: true, message: 'প্রশ্ন যুক্ত হয়েছে।', data: q });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'প্রশ্ন যুক্ত করতে সমস্যা: ' + err.message });
+  }
 };
 
 exports.updateQuizQuestion = async (req, res) => {
-  const idx = store.questions.findIndex(q => String(q._id) === String(req.params.id));
-  if (idx !== -1) {
-    Object.assign(store.questions[idx], req.body);
+  try {
+    const id = req.params.id;
+    const updates = {
+      question: req.body.question !== undefined ? String(req.body.question).trim() : undefined,
+      category: req.body.category,
+      placeholder: req.body.placeholder,
+      correctAnswer: req.body.correctAnswer !== undefined ? String(req.body.correctAnswer).trim() : undefined,
+      options: req.body.options,
+      marks: req.body.marks !== undefined ? Number(req.body.marks) : undefined,
+      isActive: req.body.isActive
+    };
+    Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);
+
+    if (getDBStatus()) {
+      const updated = await QuizQuestion.findByIdAndUpdate(id, { $set: updates }, { new: true });
+      if (updated) {
+        return res.status(200).json({ success: true, message: 'প্রশ্ন আপডেট হয়েছে।', data: updated });
+      }
+    }
+
+    const idx = store.questions.findIndex(q => String(q._id) === String(id));
+    if (idx !== -1) {
+      Object.assign(store.questions[idx], updates);
+    }
+    return res.status(200).json({ success: true, message: 'প্রশ্ন আপডেট হয়েছে।' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'প্রশ্ন আপডেট ব্যর্থ: ' + err.message });
   }
-  return res.status(200).json({ success: true, message: 'প্রশ্ন আপডেট হয়েছে।' });
 };
 
 exports.deleteQuizQuestion = async (req, res) => {
-  const idx = store.questions.findIndex(q => String(q._id) === String(req.params.id));
-  if (idx !== -1) {
-    store.questions.splice(idx, 1);
+  try {
+    const id = req.params.id;
+    if (getDBStatus()) {
+      await QuizQuestion.findByIdAndDelete(id);
+    }
+    const idx = store.questions.findIndex(q => String(q._id) === String(id));
+    if (idx !== -1) {
+      store.questions.splice(idx, 1);
+    }
+    return res.status(200).json({ success: true, message: 'প্রশ্ন মুছে ফেলা হয়েছে।' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'প্রশ্ন মুছতে ব্যর্থ: ' + err.message });
   }
-  return res.status(200).json({ success: true, message: 'প্রশ্ন মুছে ফেলা হয়েছে।' });
 };
 
 // 11. Publish Quiz Results & Trigger Result Emails

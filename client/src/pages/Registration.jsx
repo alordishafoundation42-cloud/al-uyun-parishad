@@ -76,12 +76,14 @@ export default function Registration() {
     highestDegree: '',
     kamilSubject: '',
     fatherDegreeInstitution: '',
+    fatherDob: '',
     fatherAge: '',
     motherName: '',
     motherMobile: '',
     motherDegree: '',
     motherDegreeInstitution: '',
     motherProfession: '',
+    motherDob: '',
     motherAge: '',
     villageOrWard: '',
     postOffice: '',
@@ -114,6 +116,20 @@ export default function Registration() {
     if (!str && str !== 0) return '';
     const banglaDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
     return String(str).replace(/[০-৯]/g, (w) => banglaDigits.indexOf(w));
+  };
+
+  // Calculate age in full years from Date of Birth (YYYY-MM-DD)
+  const calculateAgeYears = (dobStr) => {
+    if (!dobStr) return '';
+    const dob = new Date(dobStr);
+    if (isNaN(dob.getTime())) return '';
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age >= 0 ? String(age) : '';
   };
 
   // Upload payment receipt / screenshot to ImgBB
@@ -254,8 +270,8 @@ export default function Registration() {
       newErrors.kamilSubject = 'কামিলের বিষয় নির্বাচন করুন';
     }
     if (!formData.fatherDegreeInstitution.trim()) newErrors.fatherDegreeInstitution = 'সর্বোচ্চ ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
-    if (!formData.fatherAge.trim() || isNaN(Number(toEnglishDigits(formData.fatherAge)))) {
-      newErrors.fatherAge = 'সনদ অনুসারে বয়স সংখ্যায় লিখুন';
+    if (!formData.fatherDob || !calculateAgeYears(formData.fatherDob)) {
+      newErrors.fatherDob = 'সনদ অনুসারে জন্মতারিখ নির্বাচন করুন';
     }
 
     if (!formData.motherName.trim()) newErrors.motherName = 'মায়ের সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
@@ -267,8 +283,8 @@ export default function Registration() {
     if (!formData.motherDegree.trim()) newErrors.motherDegree = 'মায়ের সর্বোচ্চ ডিগ্রির নাম ইংরেজিতে লিখুন';
     if (!formData.motherDegreeInstitution.trim()) newErrors.motherDegreeInstitution = 'মায়ের ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
     if (!formData.motherProfession.trim()) newErrors.motherProfession = 'মায়ের বর্তমান পেশা ইংরেজিতে লিখুন';
-    if (!formData.motherAge.trim() || isNaN(Number(toEnglishDigits(formData.motherAge)))) {
-      newErrors.motherAge = 'সনদ অনুসারে মায়ের বয়স সংখ্যায় লিখুন';
+    if (!formData.motherDob || !calculateAgeYears(formData.motherDob)) {
+      newErrors.motherDob = 'সনদ অনুসারে মায়ের জন্মতারিখ নির্বাচন করুন';
     }
 
     if (!formData.villageOrWard.trim()) newErrors.villageOrWard = 'গ্রাম / ওয়ার্ডের নাম ইংরেজিতে লিখুন';
@@ -343,13 +359,15 @@ export default function Registration() {
         highestDegree: formData.highestDegree,
         kamilSubject: formData.highestDegree === 'কামিল' ? formData.kamilSubject : null,
         fatherDegreeInstitution: formData.fatherDegreeInstitution.trim(),
-        fatherAge: toEnglishDigits(formData.fatherAge).replace(/\D/g, ''),
+        fatherDob: formData.fatherDob,
+        fatherAge: calculateAgeYears(formData.fatherDob),
         motherName: formData.motherName.trim(),
         motherMobile: toEnglishDigits(formData.motherMobile).replace(/\D/g, ''),
         motherDegree: formData.motherDegree.trim(),
         motherDegreeInstitution: formData.motherDegreeInstitution.trim(),
         motherProfession: formData.motherProfession.trim(),
-        motherAge: toEnglishDigits(formData.motherAge).replace(/\D/g, ''),
+        motherDob: formData.motherDob,
+        motherAge: calculateAgeYears(formData.motherDob),
         villageOrWard: formData.villageOrWard.trim(),
         postOffice: formData.postOffice.trim(),
         paternalGrandfatherName: formData.paternalGrandfatherName.trim(),
@@ -441,7 +459,7 @@ export default function Registration() {
                 <h2 className="text-xl font-bold">ক. মূল নিবন্ধিত বন্ধু (বাবা), মা ও পারিবারিক তথ্য</h2>
               </div>
               <span className="text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
-                কুইজ যাচাইয়ের জন্য তথ্যগুলো ইংরেজিতে (English) লিখুন
+                তথ্যগুলো ইংরেজিতে (English) লিখুন
               </span>
             </div>
 
@@ -463,21 +481,25 @@ export default function Registration() {
                 {errors.friendName && <p className="text-xs text-red-500 mt-1">{errors.friendName}</p>}
               </div>
 
-              {/* Father Age */}
+              {/* Father Date of Birth (Auto-calculates Age) */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  সনদ অনুসারে বাবার বয়স (ইংরেজি সংখ্যায়) <span className="text-red-500 ml-1">*</span>
+                  সনদ অনুসারে বাবার জন্মতারিখ <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
-                  type="text"
-                  inputMode="numeric"
-                  name="fatherAge"
-                  value={formData.fatherAge}
+                  type="date"
+                  name="fatherDob"
+                  value={formData.fatherDob}
+                  max={new Date().toISOString().split('T')[0]}
                   onChange={handleInputChange}
-                  placeholder="e.g. 45"
-                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.fatherAge ? 'input-error' : ''}`}
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.fatherDob ? 'input-error' : ''}`}
                 />
-                {errors.fatherAge && <p className="text-xs text-red-500 mt-1">{errors.fatherAge}</p>}
+                {formData.fatherDob && calculateAgeYears(formData.fatherDob) && (
+                  <span className="text-xs font-semibold text-emerald-700 block">
+                    হিসাবকৃত বয়স: {toBangla(calculateAgeYears(formData.fatherDob))} বছর ({calculateAgeYears(formData.fatherDob)} years)
+                  </span>
+                )}
+                {errors.fatherDob && <p className="text-xs text-red-500 mt-1">{errors.fatherDob}</p>}
               </div>
 
               {/* Mobile Number */}
@@ -607,21 +629,25 @@ export default function Registration() {
                 {errors.motherName && <p className="text-xs text-red-500 mt-1">{errors.motherName}</p>}
               </div>
 
-              {/* Mother Age */}
+              {/* Mother Date of Birth (Auto-calculates Age) */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  সনদ অনুসারে মায়ের বয়স (ইংরেজি সংখ্যায়) <span className="text-red-500 ml-1">*</span>
+                  সনদ অনুসারে মায়ের জন্মতারিখ <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
-                  type="text"
-                  inputMode="numeric"
-                  name="motherAge"
-                  value={formData.motherAge}
+                  type="date"
+                  name="motherDob"
+                  value={formData.motherDob}
+                  max={new Date().toISOString().split('T')[0]}
                   onChange={handleInputChange}
-                  placeholder="e.g. 38"
-                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.motherAge ? 'input-error' : ''}`}
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.motherDob ? 'input-error' : ''}`}
                 />
-                {errors.motherAge && <p className="text-xs text-red-500 mt-1">{errors.motherAge}</p>}
+                {formData.motherDob && calculateAgeYears(formData.motherDob) && (
+                  <span className="text-xs font-semibold text-emerald-700 block">
+                    হিসাবকৃত বয়স: {toBangla(calculateAgeYears(formData.motherDob))} বছর ({calculateAgeYears(formData.motherDob)} years)
+                  </span>
+                )}
+                {errors.motherDob && <p className="text-xs text-red-500 mt-1">{errors.motherDob}</p>}
               </div>
 
               {/* Mother Mobile */}
