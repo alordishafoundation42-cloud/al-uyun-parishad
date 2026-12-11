@@ -75,6 +75,20 @@ export default function Registration() {
     profession: '',
     highestDegree: '',
     kamilSubject: '',
+    fatherDegreeInstitution: '',
+    fatherAge: '',
+    motherName: '',
+    motherMobile: '',
+    motherDegree: '',
+    motherDegreeInstitution: '',
+    motherProfession: '',
+    motherAge: '',
+    villageOrWard: '',
+    postOffice: '',
+    paternalGrandfatherName: '',
+    paternalGrandmotherName: '',
+    maternalGrandfatherName: '',
+    maternalGrandmotherName: '',
     presentAddress: '',
     permanentAddress: '',
     paymentMethod: 'বিকাশ',
@@ -234,11 +248,35 @@ export default function Registration() {
       newErrors.email = 'সঠিক ইমেইল ঠিকানা দিন';
     }
 
-    if (!formData.profession.trim()) newErrors.profession = 'পেশা উল্লেখ করুন';
+    if (!formData.profession.trim()) newErrors.profession = 'পেশা ইংরেজিতে উল্লেখ করুন';
     if (!formData.highestDegree) newErrors.highestDegree = 'সর্বোচ্চ শিক্ষাগত যোগ্যতা নির্বাচন করুন';
     if (formData.highestDegree === 'কামিল' && !formData.kamilSubject) {
       newErrors.kamilSubject = 'কামিলের বিষয় নির্বাচন করুন';
     }
+    if (!formData.fatherDegreeInstitution.trim()) newErrors.fatherDegreeInstitution = 'সর্বোচ্চ ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
+    if (!formData.fatherAge.trim() || isNaN(Number(toEnglishDigits(formData.fatherAge)))) {
+      newErrors.fatherAge = 'সনদ অনুসারে বয়স সংখ্যায় লিখুন';
+    }
+
+    if (!formData.motherName.trim()) newErrors.motherName = 'মায়ের সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
+    if (!formData.motherMobile.trim()) {
+      newErrors.motherMobile = 'মায়ের মোবাইল নম্বর লিখুন';
+    } else if (!/^01[3-9]\d{8}$/.test(toEnglishDigits(formData.motherMobile).replace(/\D/g, ''))) {
+      newErrors.motherMobile = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন';
+    }
+    if (!formData.motherDegree.trim()) newErrors.motherDegree = 'মায়ের সর্বোচ্চ ডিগ্রির নাম ইংরেজিতে লিখুন';
+    if (!formData.motherDegreeInstitution.trim()) newErrors.motherDegreeInstitution = 'মায়ের ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
+    if (!formData.motherProfession.trim()) newErrors.motherProfession = 'মায়ের বর্তমান পেশা ইংরেজিতে লিখুন';
+    if (!formData.motherAge.trim() || isNaN(Number(toEnglishDigits(formData.motherAge)))) {
+      newErrors.motherAge = 'সনদ অনুসারে মায়ের বয়স সংখ্যায় লিখুন';
+    }
+
+    if (!formData.villageOrWard.trim()) newErrors.villageOrWard = 'গ্রাম / ওয়ার্ডের নাম ইংরেজিতে লিখুন';
+    if (!formData.postOffice.trim()) newErrors.postOffice = 'পোস্ট অফিসের নাম ও নম্বর ইংরেজিতে লিখুন';
+    if (!formData.paternalGrandfatherName.trim()) newErrors.paternalGrandfatherName = 'দাদার নাম ইংরেজিতে লিখুন';
+    if (!formData.paternalGrandmotherName.trim()) newErrors.paternalGrandmotherName = 'দাদির নাম ইংরেজিতে লিখুন';
+    if (!formData.maternalGrandfatherName.trim()) newErrors.maternalGrandfatherName = 'নানার নাম ইংরেজিতে লিখুন';
+    if (!formData.maternalGrandmotherName.trim()) newErrors.maternalGrandmotherName = 'নানির নাম ইংরেজিতে লিখুন';
 
     if (!formData.presentAddress.trim()) newErrors.presentAddress = 'বর্তমান ঠিকানা লিখুন';
     if (!formData.permanentAddress.trim()) newErrors.permanentAddress = 'স্থায়ী/গ্রামের ঠিকানা লিখুন';
@@ -304,6 +342,20 @@ export default function Registration() {
         profession: formData.profession.trim(),
         highestDegree: formData.highestDegree,
         kamilSubject: formData.highestDegree === 'কামিল' ? formData.kamilSubject : null,
+        fatherDegreeInstitution: formData.fatherDegreeInstitution.trim(),
+        fatherAge: toEnglishDigits(formData.fatherAge).replace(/\D/g, ''),
+        motherName: formData.motherName.trim(),
+        motherMobile: toEnglishDigits(formData.motherMobile).replace(/\D/g, ''),
+        motherDegree: formData.motherDegree.trim(),
+        motherDegreeInstitution: formData.motherDegreeInstitution.trim(),
+        motherProfession: formData.motherProfession.trim(),
+        motherAge: toEnglishDigits(formData.motherAge).replace(/\D/g, ''),
+        villageOrWard: formData.villageOrWard.trim(),
+        postOffice: formData.postOffice.trim(),
+        paternalGrandfatherName: formData.paternalGrandfatherName.trim(),
+        paternalGrandmotherName: formData.paternalGrandmotherName.trim(),
+        maternalGrandfatherName: formData.maternalGrandfatherName.trim(),
+        maternalGrandmotherName: formData.maternalGrandmotherName.trim(),
         presentAddress: formData.presentAddress.trim(),
         permanentAddress: formData.permanentAddress.trim(),
         familyMembers: familyMembers.map(({ name, age, gender, relationship }) => ({
@@ -383,9 +435,14 @@ export default function Registration() {
           
           {/* SECTION A: REGISTERED FRIEND INFORMATION */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-emerald-100 space-y-6">
-            <div className="border-b border-emerald-100 pb-3 flex items-center space-x-2 text-emerald-900">
-              <User className="w-6 h-6 text-gold-600" />
-              <h2 className="text-xl font-bold">ক. মূল নিবন্ধিত বন্ধুর তথ্য</h2>
+            <div className="border-b border-emerald-100 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-emerald-900">
+              <div className="flex items-center space-x-2">
+                <User className="w-6 h-6 text-gold-600" />
+                <h2 className="text-xl font-bold">ক. মূল নিবন্ধিত বন্ধু (বাবা), মা ও পারিবারিক তথ্য</h2>
+              </div>
+              <span className="text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
+                কুইজ যাচাইয়ের জন্য তথ্যগুলো ইংরেজিতে (English) লিখুন
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -393,23 +450,40 @@ export default function Registration() {
               {/* Full Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  পূর্ণ নাম <span className="text-red-500 ml-1">*</span>
+                  বাবার পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
                   name="friendName"
                   value={formData.friendName}
                   onChange={handleInputChange}
-                  placeholder="আপনার পূর্ণ নাম লিখুন"
+                  placeholder="e.g. Mohammad Abdur Rahman"
                   className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.friendName ? 'input-error' : ''}`}
                 />
                 {errors.friendName && <p className="text-xs text-red-500 mt-1">{errors.friendName}</p>}
               </div>
 
+              {/* Father Age */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  সনদ অনুসারে বাবার বয়স (ইংরেজি সংখ্যায়) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  name="fatherAge"
+                  value={formData.fatherAge}
+                  onChange={handleInputChange}
+                  placeholder="e.g. 45"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.fatherAge ? 'input-error' : ''}`}
+                />
+                {errors.fatherAge && <p className="text-xs text-red-500 mt-1">{errors.fatherAge}</p>}
+              </div>
+
               {/* Mobile Number */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
+                  বাবার মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -443,14 +517,14 @@ export default function Registration() {
               {/* Profession */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  পেশা <span className="text-red-500 ml-1">*</span>
+                  বাবার বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
                   name="profession"
                   value={formData.profession}
                   onChange={handleInputChange}
-                  placeholder="যেমন: শিক্ষকতা, ব্যবসা, চাকরি..."
+                  placeholder="e.g. Teacher / Business / Govt Service"
                   className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.profession ? 'input-error' : ''}`}
                 />
                 {errors.profession && <p className="text-xs text-red-500 mt-1">{errors.profession}</p>}
@@ -459,7 +533,7 @@ export default function Registration() {
               {/* Highest Educational Degree */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  সর্বোচ্চ শিক্ষাগত যোগ্যতা <span className="text-red-500 ml-1">*</span>
+                  বাবার সর্বোচ্চ ডিগ্রির নাম <span className="text-red-500 ml-1">*</span>
                 </label>
                 <select
                   name="highestDegree"
@@ -495,6 +569,225 @@ export default function Registration() {
                   {errors.kamilSubject && <p className="text-xs text-red-500 mt-1">{errors.kamilSubject}</p>}
                 </div>
               )}
+
+              {/* Father Degree Institution */}
+              <div className="sm:col-span-2 space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  বাবা সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="fatherDegreeInstitution"
+                  value={formData.fatherDegreeInstitution}
+                  onChange={handleInputChange}
+                  placeholder="e.g. University of Chittagong / Darul Ulum Alia Madrasah"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.fatherDegreeInstitution ? 'input-error' : ''}`}
+                />
+                {errors.fatherDegreeInstitution && <p className="text-xs text-red-500 mt-1">{errors.fatherDegreeInstitution}</p>}
+              </div>
+
+              {/* Sub-header: Mother's Information */}
+              <div className="sm:col-span-2 pt-3 border-t border-emerald-100">
+                <h3 className="text-base font-bold text-emerald-900">মায়ের তথ্য (ইংরেজিতে পূরণ করুন)</h3>
+              </div>
+
+              {/* Mother Name */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  মায়ের পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="motherName"
+                  value={formData.motherName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Fatema Begum"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.motherName ? 'input-error' : ''}`}
+                />
+                {errors.motherName && <p className="text-xs text-red-500 mt-1">{errors.motherName}</p>}
+              </div>
+
+              {/* Mother Age */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  সনদ অনুসারে মায়ের বয়স (ইংরেজি সংখ্যায়) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  name="motherAge"
+                  value={formData.motherAge}
+                  onChange={handleInputChange}
+                  placeholder="e.g. 38"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.motherAge ? 'input-error' : ''}`}
+                />
+                {errors.motherAge && <p className="text-xs text-red-500 mt-1">{errors.motherAge}</p>}
+              </div>
+
+              {/* Mother Mobile */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  মায়ের মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="motherMobile"
+                  value={formData.motherMobile}
+                  onChange={handleInputChange}
+                  placeholder="018XXXXXXXX"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white font-mono ${errors.motherMobile ? 'input-error' : ''}`}
+                />
+                {errors.motherMobile && <p className="text-xs text-red-500 mt-1">{errors.motherMobile}</p>}
+              </div>
+
+              {/* Mother Profession */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  মায়ের বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="motherProfession"
+                  value={formData.motherProfession}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Housewife / Teacher"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.motherProfession ? 'input-error' : ''}`}
+                />
+                {errors.motherProfession && <p className="text-xs text-red-500 mt-1">{errors.motherProfession}</p>}
+              </div>
+
+              {/* Mother Highest Degree */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  মায়ের সর্বোচ্চ ডিগ্রির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="motherDegree"
+                  value={formData.motherDegree}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Kamil / Masters / Honours / HSC"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.motherDegree ? 'input-error' : ''}`}
+                />
+                {errors.motherDegree && <p className="text-xs text-red-500 mt-1">{errors.motherDegree}</p>}
+              </div>
+
+              {/* Mother Degree Institution */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  মা সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="motherDegreeInstitution"
+                  value={formData.motherDegreeInstitution}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Chittagong College"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.motherDegreeInstitution ? 'input-error' : ''}`}
+                />
+                {errors.motherDegreeInstitution && <p className="text-xs text-red-500 mt-1">{errors.motherDegreeInstitution}</p>}
+              </div>
+
+              {/* Sub-header: Grandparents & Village/Post Office */}
+              <div className="sm:col-span-2 pt-3 border-t border-emerald-100">
+                <h3 className="text-base font-bold text-emerald-900">দাদা-দাদি, নানা-নানি ও গ্রামের তথ্য (ইংরেজিতে লিখুন)</h3>
+              </div>
+
+              {/* Paternal Grandfather */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  দাদার নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="paternalGrandfatherName"
+                  value={formData.paternalGrandfatherName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Haji Abdul Karim"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.paternalGrandfatherName ? 'input-error' : ''}`}
+                />
+                {errors.paternalGrandfatherName && <p className="text-xs text-red-500 mt-1">{errors.paternalGrandfatherName}</p>}
+              </div>
+
+              {/* Paternal Grandmother */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  দাদির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="paternalGrandmotherName"
+                  value={formData.paternalGrandmotherName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Amena Khatun"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.paternalGrandmotherName ? 'input-error' : ''}`}
+                />
+                {errors.paternalGrandmotherName && <p className="text-xs text-red-500 mt-1">{errors.paternalGrandmotherName}</p>}
+              </div>
+
+              {/* Maternal Grandfather */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  নানার নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="maternalGrandfatherName"
+                  value={formData.maternalGrandfatherName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Mohammad Ismail"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.maternalGrandfatherName ? 'input-error' : ''}`}
+                />
+                {errors.maternalGrandfatherName && <p className="text-xs text-red-500 mt-1">{errors.maternalGrandfatherName}</p>}
+              </div>
+
+              {/* Maternal Grandmother */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  নানির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="maternalGrandmotherName"
+                  value={formData.maternalGrandmotherName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Halima Begum"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.maternalGrandmotherName ? 'input-error' : ''}`}
+                />
+                {errors.maternalGrandmotherName && <p className="text-xs text-red-500 mt-1">{errors.maternalGrandmotherName}</p>}
+              </div>
+
+              {/* Village or Ward */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  গ্রামের / ওয়ার্ডের নাম (ইংরেজিতে বিশুদ্ধ বানানসহ) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="villageOrWard"
+                  value={formData.villageOrWard}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Chandgaon / Ward 04"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.villageOrWard ? 'input-error' : ''}`}
+                />
+                {errors.villageOrWard && <p className="text-xs text-red-500 mt-1">{errors.villageOrWard}</p>}
+              </div>
+
+              {/* Post Office Name & Number */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-slate-800 flex items-center">
+                  গ্রামের পোস্ট অফিসের নাম ও নম্বর (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="postOffice"
+                  value={formData.postOffice}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Chandgaon 4212"
+                  className={`input input-bordered w-full bg-slate-50 focus:bg-white ${errors.postOffice ? 'input-error' : ''}`}
+                />
+                {errors.postOffice && <p className="text-xs text-red-500 mt-1">{errors.postOffice}</p>}
+              </div>
 
               {/* Present Address */}
               <div className="sm:col-span-2 space-y-1.5">

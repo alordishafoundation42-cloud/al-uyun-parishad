@@ -33,14 +33,28 @@ const registrationSchema = new mongoose.Schema({
   profession: { type: String, required: true, trim: true },
   highestDegree: { 
     type: String, 
-    enum: ['দাখিল', 'আলিম', 'ফাজিল', 'কামিল', 'স্নাতক', 'স্নাতকোত্তর', 'এমফিল', 'পিএইচডি', 'অন্যান্য'],
-    required: true 
+    required: true,
+    trim: true
   },
   kamilSubject: { 
     type: String, 
-    enum: ['আদব', 'ফিকহ', 'তাফসির', 'হাদিস', null],
-    default: null 
+    default: null,
+    trim: true
   },
+  fatherDegreeInstitution: { type: String, trim: true, default: '' },
+  fatherAge: { type: String, trim: true, default: '' },
+  motherName: { type: String, trim: true, default: '' },
+  motherMobile: { type: String, trim: true, default: '' },
+  motherDegree: { type: String, trim: true, default: '' },
+  motherDegreeInstitution: { type: String, trim: true, default: '' },
+  motherProfession: { type: String, trim: true, default: '' },
+  motherAge: { type: String, trim: true, default: '' },
+  villageOrWard: { type: String, trim: true, default: '' },
+  postOffice: { type: String, trim: true, default: '' },
+  paternalGrandfatherName: { type: String, trim: true, default: '' },
+  paternalGrandmotherName: { type: String, trim: true, default: '' },
+  maternalGrandfatherName: { type: String, trim: true, default: '' },
+  maternalGrandmotherName: { type: String, trim: true, default: '' },
   presentAddress: { type: String, required: true, trim: true },
   permanentAddress: { type: String, required: true, trim: true },
   familyMembers: [familyMemberSchema],

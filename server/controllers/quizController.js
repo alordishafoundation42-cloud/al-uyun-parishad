@@ -179,94 +179,32 @@ exports.startQuiz = async (req, res) => {
       } catch {}
     }
 
-    const questionsList = [];
+    // 20 Open-ended questions (no options, English answer box)
+    // 17 from Registration info + 3 common questions
+    const questionsList = [
+      { id: 'reg_father_name', type: 'reg', question: 'তোমার বাবার সার্টিফিকেট অনুযায়ী নাম লিখ', placeholder: 'Write in English (e.g. Mohammad Abdur Rahman)', marks: 1 },
+      { id: 'reg_mother_name', type: 'reg', question: 'তোমার মায়ের সার্টিফিকেট অনুযায়ী নাম লিখ', placeholder: 'Write in English (e.g. Fatema Begum)', marks: 1 },
+      { id: 'reg_mother_mobile', type: 'reg', question: 'তোমার মায়ের মোবাইল নম্বর লিখ', placeholder: 'Write in English digits (e.g. 018XXXXXXXX)', marks: 1 },
+      { id: 'reg_father_degree', type: 'reg', question: 'তোমার বাবার সর্বচ্চ ডিগ্রির নাম লিখ', placeholder: 'Write in English (e.g. Kamil / Masters / Honours)', marks: 1 },
+      { id: 'reg_father_institution', type: 'reg', question: 'তোমার বাবা সর্বচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন', placeholder: 'Write institution name in English', marks: 1 },
+      { id: 'reg_mother_degree', type: 'reg', question: 'তোমার মায়ের সর্বচ্চ ডিগ্রি এর নাম লিখ', placeholder: 'Write in English (e.g. Kamil / Masters / Honours / HSC)', marks: 1 },
+      { id: 'reg_mother_institution', type: 'reg', question: 'তোমার মা সর্বচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছে', placeholder: 'Write institution name in English', marks: 1 },
+      { id: 'reg_village_ward', type: 'reg', question: 'তোমার গ্রামের / ওয়ার্ড এর নাম বিশুদ্ধ বানান সহ লিখ', placeholder: 'Write village/ward name in English', marks: 1 },
+      { id: 'reg_post_office', type: 'reg', question: 'তোমার গ্রামের পোস্ট অফিসের নাম ও নম্বর লিখ', placeholder: 'Write post office name & code in English (e.g. Muradpur 4211)', marks: 1 },
+      { id: 'reg_paternal_grandfather', type: 'reg', question: 'তোমার দাদার নাম লিখ', placeholder: 'Write in English', marks: 1 },
+      { id: 'reg_paternal_grandmother', type: 'reg', question: 'তোমার দাদির নাম লিখ', placeholder: 'Write in English', marks: 1 },
+      { id: 'reg_maternal_grandmother', type: 'reg', question: 'তোমার নানির নাম লিখ', placeholder: 'Write in English', marks: 1 },
+      { id: 'reg_maternal_grandfather', type: 'reg', question: 'তোমার নানার নাম লিখ', placeholder: 'Write in English', marks: 1 },
+      { id: 'reg_father_profession', type: 'reg', question: 'তোমার বাবার বর্তমান পেশার নাম লিখ', placeholder: 'Write in English (e.g. Teacher / Business)', marks: 1 },
+      { id: 'reg_mother_profession', type: 'reg', question: 'তোমার মায়ের বর্তমান পেশার নাম লিখ', placeholder: 'Write in English (e.g. Housewife / Teacher)', marks: 1 },
+      { id: 'reg_father_age', type: 'reg', question: 'সনদ অনুসারে তোমার বাবার বয়স কত', placeholder: 'Write age in English number (e.g. 45)', marks: 1 },
+      { id: 'reg_mother_age', type: 'reg', question: 'সনদ অনুসারে তোমার মায়ের বয়স কত', placeholder: 'Write age in English number (e.g. 38)', marks: 1 },
+      { id: 'common_1', type: 'common', question: 'মায়ের পায়ের নিচে সন্তানের বেহেস্ত এটি কার উক্তি', placeholder: 'Write answer in English', marks: 1 },
+      { id: 'common_2', type: 'common', question: 'মা বাবার অবাধ্য হওয়া কোন প্রকারের গুনাহ', placeholder: 'Write answer in English', marks: 1 },
+      { id: 'common_3', type: 'common', question: 'ভাই বোনের সুসম্পর্ক দেখলে কে বেশি খুশি হন', placeholder: 'Write answer in English', marks: 1 }
+    ];
 
-    // Category 1: বাবার নিবন্ধিত তথ্যভিত্তিক প্রশ্ন — ৪টি (reg থেকে dynamic)
-    if (reg) {
-      // প্রশ্ন ১: বাবার নাম
-      const namePool = [
-        reg.friendName,
-        'মাওলানা আব্দুর রহমান',
-        'কাজী সাইফুল ইসলাম',
-        'মুহাম্মদ ইব্রাহিম হোসেন',
-        'মাওলানা রফিকুল হক'
-      ].filter((v, i, a) => a.indexOf(v) === i);
-      const nameOptions = [
-        ...namePool.filter(n => n !== reg.friendName).sort(() => 0.5 - Math.random()).slice(0, 3),
-        reg.friendName
-      ].sort(() => 0.5 - Math.random());
-
-      questionsList.push({
-        id: 'father_name',
-        question: 'তোমার বাবার নিবন্ধিত পূর্ণ নাম কোনটি?',
-        options: nameOptions,
-        marks: 1
-      });
-
-      // প্রশ্ন ২: বাবার পেশা
-      if (reg.profession) {
-        questionsList.push({
-          id: 'father_prof',
-          question: 'তোমার বাবার পেশা কী?',
-          options: getDistractors('profession', reg.profession),
-          marks: 1
-        });
-      }
-
-      // প্রশ্ন ৩: বাবার শিক্ষাগত যোগ্যতা
-      if (reg.highestDegree) {
-        questionsList.push({
-          id: 'father_degree',
-          question: 'তোমার বাবার সর্বোচ্চ শিক্ষাগত যোগ্যতা কোনটি?',
-          options: getDistractors('degree', reg.highestDegree),
-          marks: 1
-        });
-      }
-
-      // প্রশ্ন ৪: কামিল বিষয় (যদি থাকে) অথবা জেলা
-      if (reg.highestDegree === 'কামিল' && reg.kamilSubject) {
-        questionsList.push({
-          id: 'father_kamil',
-          question: 'তোমার বাবা কামিল কোন বিষয়ে সম্পন্ন করেছেন?',
-          options: getDistractors('kamilSubject', reg.kamilSubject),
-          marks: 1
-        });
-      } else if (reg.permanentDistrict || reg.presentDistrict) {
-        const district = reg.permanentDistrict || reg.presentDistrict;
-        questionsList.push({
-          id: 'father_district',
-          question: 'তোমার বাবার স্থায়ী ঠিকানার জেলা কোনটি?',
-          options: getDistractors('district', district),
-          marks: 1
-        });
-      }
-    }
-
-    // Category 2: ইসলামিক প্রশ্ন — store থেকে সব active প্রশ্ন লোড, shuffle করে নাও
-    let islamicQs = [];
-    if (getDBStatus()) {
-      try {
-        islamicQs = await QuizQuestion.find({ isActive: true }).lean();
-      } catch {}
-    }
-    if (islamicQs.length === 0) {
-      islamicQs = store.questions.filter(q => q.isActive);
-    }
-
-    // ১৬টি ইসলামিক প্রশ্ন নাও (shuffle করে)
-    const shuffledIslamic = islamicQs.sort(() => 0.5 - Math.random());
-    const islamicNeeded = Math.max(16, 20 - questionsList.length);
-    shuffledIslamic.slice(0, islamicNeeded).forEach((q, idx) => {
-      questionsList.push({
-        id: 'iq_' + (q._id || idx),
-        question: q.question,
-        options: [...q.options].sort(() => 0.5 - Math.random()),
-        marks: q.marks || 1
-      });
-    });
-
-    // মোট ২০টি নিশ্চিত করো (বেশি হলে কাটো)
-    const finalQuestions = questionsList.slice(0, 20);
+    const finalQuestions = questionsList;
 
     const remainingSeconds = Math.max(0, Math.floor((new Date(attempt.expiresAt).getTime() - Date.now()) / 1000));
 
@@ -332,40 +270,118 @@ exports.submitQuiz = async (req, res) => {
     }
 
     let totalScore = 0;
-    let totalPossibleMarks = 0;
+    const totalPossibleMarks = 20;
     const evaluatedAnswers = [];
 
-    const correctMap = {};
-    if (reg) {
-      correctMap['father_prof'] = reg.profession;
-      correctMap['father_degree'] = reg.highestDegree;
-      correctMap['father_kamil'] = reg.kamilSubject;
-      correctMap['father_name'] = reg.friendName;
-      correctMap['father_district'] = reg.permanentDistrict || reg.presentDistrict;
-    }
+    const toEnglishDigits = (str) => {
+      const banglaDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(str || '').replace(/[০-৯]/g, (w) => banglaDigits.indexOf(w));
+    };
 
-    // ইসলামিক প্রশ্নের সঠিক উত্তর map — DB থেকে লোড করার চেষ্টা
-    let allQuestions = store.questions;
-    if (getDBStatus()) {
-      try {
-        const dbQs = await QuizQuestion.find({ isActive: true }).lean();
-        if (dbQs.length > 0) allQuestions = dbQs;
-      } catch {}
-    }
-    allQuestions.forEach(q => {
-      correctMap['iq_' + q._id] = q.correctAnswer;
-    });
+    const normalizeText = (str) => {
+      return toEnglishDigits(str)
+        .toLowerCase()
+        .replace(/[.,\-_'’"`()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+
+    const degreeAliases = {
+      'দাখিল': ['dakhil', 'ssc'],
+      'আলিম': ['alim', 'hsc'],
+      'ফাজিল': ['fazil', 'degree', 'ba', 'honours'],
+      'কামিল': ['kamil', 'masters', 'ma'],
+      'স্নাতক': ['snatok', 'bachelor', 'honours', 'honors', 'ba', 'bsc', 'bba', 'bcom', 'graduate', 'degree'],
+      'স্নাতকোত্তর': ['snatokottor', 'masters', 'master', 'ma', 'msc', 'mba', 'mcom', 'postgraduate'],
+      'এমফিল': ['mphil', 'm phil'],
+      'পিএইচডি': ['phd', 'ph d', 'doctorate'],
+      'অন্যান্য': ['other', 'others']
+    };
+
+    const matchDegree = (expectedRaw, submittedRaw) => {
+      const sub = normalizeText(submittedRaw);
+      const exp = normalizeText(expectedRaw);
+      if (!sub || !exp) return false;
+      if (sub === exp) return true;
+      const aliases = degreeAliases[String(expectedRaw || '').trim()] || [];
+      return aliases.some(a => sub === a || sub.includes(a));
+    };
+
+    const evaluateAnswer = (questionId, submittedRaw) => {
+      const subNorm = normalizeText(submittedRaw);
+      if (!subNorm) return false;
+
+      if (questionId === 'common_1') {
+        return ['muhammad', 'mohammad', 'rasul', 'prophet', 'nabi', 'messenger'].some(k => subNorm.includes(k));
+      }
+      if (questionId === 'common_2') {
+        return ['kabira', 'kobira', 'major', 'great', 'biggest', 'boro', 'bada'].some(k => subNorm.includes(k));
+      }
+      if (questionId === 'common_3') {
+        return ['allah', 'parent', 'father', 'mother', 'ma baba', 'baba ma', 'abbu', 'ammu'].some(k => subNorm.includes(k));
+      }
+
+      if (!reg) return false;
+
+      if (questionId === 'reg_mother_mobile') {
+        const subDigits = toEnglishDigits(submittedRaw).replace(/\D/g, '');
+        const expDigits = toEnglishDigits(reg.motherMobile || '').replace(/\D/g, '');
+        if (!subDigits || !expDigits) return false;
+        return subDigits.slice(-10) === expDigits.slice(-10);
+      }
+
+      if (questionId === 'reg_father_age') {
+        const subDigits = toEnglishDigits(submittedRaw).replace(/\D/g, '');
+        const expDigits = toEnglishDigits(reg.fatherAge || '').replace(/\D/g, '');
+        return Boolean(subDigits && expDigits && Number(subDigits) === Number(expDigits));
+      }
+
+      if (questionId === 'reg_mother_age') {
+        const subDigits = toEnglishDigits(submittedRaw).replace(/\D/g, '');
+        const expDigits = toEnglishDigits(reg.motherAge || '').replace(/\D/g, '');
+        return Boolean(subDigits && expDigits && Number(subDigits) === Number(expDigits));
+      }
+
+      if (questionId === 'reg_father_degree') {
+        return matchDegree(reg.highestDegree, submittedRaw);
+      }
+
+      if (questionId === 'reg_mother_degree') {
+        return matchDegree(reg.motherDegree, submittedRaw);
+      }
+
+      const fieldMap = {
+        reg_father_name: reg.friendName,
+        reg_mother_name: reg.motherName,
+        reg_father_institution: reg.fatherDegreeInstitution,
+        reg_mother_institution: reg.motherDegreeInstitution,
+        reg_village_ward: reg.villageOrWard,
+        reg_post_office: reg.postOffice,
+        reg_paternal_grandfather: reg.paternalGrandfatherName,
+        reg_paternal_grandmother: reg.paternalGrandmotherName,
+        reg_maternal_grandmother: reg.maternalGrandmotherName,
+        reg_maternal_grandfather: reg.maternalGrandfatherName,
+        reg_father_profession: reg.profession,
+        reg_mother_profession: reg.motherProfession
+      };
+
+      const expectedVal = fieldMap[questionId];
+      if (!expectedVal) return false;
+      const expNorm = normalizeText(expectedVal);
+      if (!expNorm) return false;
+      return subNorm === expNorm;
+    };
 
     answers.forEach(ans => {
-      totalPossibleMarks += 1;
-      const expected = correctMap[ans.questionId];
-      const isCorrect = expected && String(ans.selectedOption).trim() === String(expected).trim();
+      const selected = String(ans.selectedOption || '').trim();
+      if (!selected) return;
+      const isCorrect = evaluateAnswer(ans.questionId, selected);
       if (isCorrect) {
         totalScore += 1;
       }
       evaluatedAnswers.push({
         questionId: ans.questionId,
-        selectedOption: ans.selectedOption,
+        selectedOption: selected,
         isCorrect: !!isCorrect,
         marksObtained: isCorrect ? 1 : 0
       });
@@ -376,7 +392,7 @@ exports.submitQuiz = async (req, res) => {
     attempt.submittedAt = now;
     attempt.answers = evaluatedAnswers;
     attempt.score = totalScore;
-    attempt.totalMarks = Math.max(totalPossibleMarks, evaluatedAnswers.length);
+    attempt.totalMarks = totalPossibleMarks;
     attempt.completionTime = completionSeconds;
     attempt.attemptStatus = isExpired ? 'Expired' : 'Completed';
 

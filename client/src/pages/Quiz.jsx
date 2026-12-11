@@ -154,10 +154,12 @@ export default function Quiz() {
     }
   };
 
-  // ─── Answer selection ───
-  const handleSelectOption = (questionId, option) => {
-    setUserAnswers((prev) => ({ ...prev, [questionId]: option }));
+  // ─── Answer input ───
+  const handleAnswerChange = (questionId, value) => {
+    setUserAnswers((prev) => ({ ...prev, [questionId]: value }));
   };
+
+  const hasBengaliChars = (str) => /[\u0980-\u09FF]/.test(str || '');
 
   // ─── Submit quiz to server ───
   const submitQuizToServer = async (isAuto = false) => {
@@ -165,11 +167,13 @@ export default function Quiz() {
     setIsSubmitting(true);
     clearInterval(timerRef.current);
 
-    // Build answers array
-    const answersArray = Object.entries(userAnswers).map(([questionId, selectedOption]) => ({
-      questionId,
-      selectedOption
-    }));
+    // Build answers array (only non-empty answers)
+    const answersArray = Object.entries(userAnswers)
+      .filter(([, val]) => String(val || '').trim() !== '')
+      .map(([questionId, selectedOption]) => ({
+        questionId,
+        selectedOption: String(selectedOption).trim()
+      }));
 
     try {
       const res = await fetch(`${API_BASE}/quiz/submit`, {
@@ -187,12 +191,11 @@ export default function Quiz() {
         setQuizScore(data.data?.score ?? 0);
         setQuizTotalMarks(data.data?.totalMarks ?? questions.length);
       } else {
-        // Even if server error, show result screen with local count
-        setQuizScore(Object.keys(userAnswers).length);
+        setQuizScore(0);
         setQuizTotalMarks(questions.length);
       }
     } catch {
-      setQuizScore(Object.keys(userAnswers).length);
+      setQuizScore(0);
       setQuizTotalMarks(questions.length);
     } finally {
       setIsSubmitting(false);
@@ -201,7 +204,7 @@ export default function Quiz() {
   };
 
   const currentQ = questions[currentQuestionIndex];
-  const answeredCount = Object.keys(userAnswers).length;
+  const answeredCount = Object.values(userAnswers).filter((v) => String(v || '').trim() !== '').length;
   const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
   return (
@@ -235,7 +238,8 @@ export default function Quiz() {
                 <li>কেবলমাত্র <strong>নিবন্ধিত বন্ধুদের সন্তানরা</strong> এই প্রতিযোগিতায় অংশ নিতে পারবে।</li>
                 <li>প্রতিটি সন্তানের জন্য <strong>সর্বোচ্চ ২০ মিনিট</strong> সময় নির্ধারিত।</li>
                 <li>একবার শুরু করলে সময় বিরতি দেওয়া যাবে না — ২০ মিনিট পর স্বয়ংক্রিয়ভাবে জমা হবে।</li>
-                <li>মোট <strong>২০টি প্রশ্ন</strong> থাকবে — ৪টি বাবার তথ্যভিত্তিক, বাকি ইসলামিক সাধারণ জ্ঞান।</li>
+                <li>মোট <strong>২০টি প্রশ্ন</strong> থাকবে — ১৭টি পরিবার ও বাবা-মায়ের তথ্যভিত্তিক এবং ৩টি সাধারণ নৈতিক প্রশ্ন।</li>
+                <li>কোনো অপশন থাকবে না; প্রতিটি প্রশ্নের উত্তর বক্সে <strong>ইংরেজিতে (English)</strong> টাইপ করতে হবে।</li>
                 <li>শীর্ষ ৩ জন বিজয়ীকে সমাপনী পর্বে <strong>বিশেষ পুরস্কার</strong> প্রদান করা হবে।</li>
               </ul>
             </div>
@@ -348,13 +352,13 @@ export default function Quiz() {
 
             {/* Category Badge */}
             <div className="flex items-center space-x-2">
-              {currentQ.id.startsWith('father_') ? (
-                <span className="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-semibold">
-                  <User2 className="w-3 h-3 mr-1" /> বাবার তথ্যভিত্তিক প্রশ্ন
+              {currentQ.type === 'common' ? (
+                <span className="inline-flex items-center px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-semibold">
+                  <BookOpen className="w-3 h-3 mr-1" /> নৈতিক ও সাধারণ জ্ঞান
                 </span>
               ) : (
-                <span className="inline-flex items-center px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-semibold">
-                  <BookOpen className="w-3 h-3 mr-1" /> ইসলামিক সাধারণ জ্ঞান
+                <span className="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-semibold">
+                  <User2 className="w-3 h-3 mr-1" /> পারিবারিক ও বাবা-মায়ের তথ্যভিত্তিক প্রশ্ন
                 </span>
               )}
             </div>
@@ -364,33 +368,37 @@ export default function Quiz() {
               {currentQ.question}
             </h2>
 
-            {/* Options */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-              {currentQ.options.map((option, idx) => {
-                const isSelected = userAnswers[currentQ.id] === option;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSelectOption(currentQ.id, option)}
-                    className={`p-4 rounded-2xl border text-left text-sm sm:text-base font-medium flex items-center justify-between transition-all ${
-                      isSelected
-                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-md scale-[1.01]'
-                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-emerald-50/50 hover:border-emerald-300'
-                    }`}
-                  >
-                    <span className="flex items-center space-x-3">
-                      <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border shrink-0 ${
-                        isSelected ? 'bg-white text-emerald-900 border-white' : 'bg-white text-slate-700 border-slate-300'
-                      }`}>
-                        {['ক', 'খ', 'গ', 'ঘ'][idx] || toBangla(idx + 1)}
-                      </span>
-                      <span>{option}</span>
-                    </span>
-                    {isSelected && <CheckCircle2 className="w-5 h-5 text-gold-300 shrink-0" />}
-                  </button>
-                );
-              })}
+            {/* Single English Text Answer Box (No Options) */}
+            <div className="space-y-2.5 pt-2">
+              <label className="text-sm font-semibold text-slate-700 flex items-center justify-between">
+                <span>তোমার উত্তর লিখো (ইংরেজিতে / In English):</span>
+                <span className="text-xs font-normal text-emerald-700">English Only</span>
+              </label>
+              <input
+                type="text"
+                lang="en"
+                value={userAnswers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && currentQuestionIndex < questions.length - 1) {
+                    e.preventDefault();
+                    setCurrentQuestionIndex((p) => p + 1);
+                  }
+                }}
+                placeholder={currentQ.placeholder || 'Type your answer in English...'}
+                className="input input-bordered w-full text-base sm:text-lg py-3.5 px-4 bg-slate-50 focus:bg-white focus:border-emerald-700 font-medium"
+                autoFocus
+              />
+              {hasBengaliChars(userAnswers[currentQ.id]) ? (
+                <p className="text-xs text-red-600 font-semibold flex items-center space-x-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>দয়া করে বাংলায় নয়, উত্তরটি ইংরেজিতে (English) টাইপ করুন।</span>
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  * সঠিক বানানসহ ইংরেজিতে উত্তর লিখে &ldquo;পরবর্তী&rdquo; বাটনে ক্লিক করুন।
+                </p>
+              )}
             </div>
 
             {/* Navigation */}

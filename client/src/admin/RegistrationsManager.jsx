@@ -271,8 +271,25 @@ export default function RegistrationsManager() {
                 <span className="text-slate-500">ঠিকানা:</span>
                 <div className="text-slate-800">বর্তমান: {selectedReg.presentAddress}</div>
                 <div className="text-slate-600">স্থায়ী: {selectedReg.permanentAddress}</div>
+                {(selectedReg.villageOrWard || selectedReg.postOffice) && (
+                  <div className="text-slate-600">গ্রাম/ওয়ার্ড: {selectedReg.villageOrWard || '-'} | পোস্ট অফিস: {selectedReg.postOffice || '-'}</div>
+                )}
               </div>
             </div>
+
+            {(selectedReg.motherName || selectedReg.fatherDegreeInstitution || selectedReg.paternalGrandfatherName) && (
+              <div className="p-3 bg-emerald-50/50 border border-emerald-100 rounded-xl text-xs space-y-1.5">
+                <div className="font-bold text-emerald-900">কুইজ যাচাইয়ের পারিবারিক তথ্য:</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700">
+                  <div>বাবার প্রতিষ্ঠান: {selectedReg.fatherDegreeInstitution || '-'} (বয়স: {selectedReg.fatherAge || '-'})</div>
+                  <div>মায়ের নাম: {selectedReg.motherName || '-'} ({selectedReg.motherMobile || '-'})</div>
+                  <div>মায়ের পেশা ও ডিগ্রি: {selectedReg.motherProfession || '-'} | {selectedReg.motherDegree || '-'} ({selectedReg.motherDegreeInstitution || '-'})</div>
+                  <div>মায়ের বয়স: {selectedReg.motherAge || '-'}</div>
+                  <div>দাদা-দাদি: {selectedReg.paternalGrandfatherName || '-'} / {selectedReg.paternalGrandmotherName || '-'}</div>
+                  <div>নানা-নানি: {selectedReg.maternalGrandfatherName || '-'} / {selectedReg.maternalGrandmotherName || '-'}</div>
+                </div>
+              </div>
+            )}
 
             {/* Family Members List */}
             <div className="space-y-3">
