@@ -235,7 +235,7 @@ export default function Quiz() {
                 <h3 className="font-bold text-base">কুইজের গুরুত্বপূর্ণ নিয়মাবলী</h3>
               </div>
               <ul className="text-xs sm:text-sm text-emerald-100 space-y-1.5 list-disc list-inside">
-                <li>কেবলমাত্র <strong>নিবন্ধিত বন্ধুদের সন্তানরা</strong> এই প্রতিযোগিতায় অংশ নিতে পারবে।</li>
+                <li>কেবলমাত্র <strong>নিবন্ধিত বন্ধুদের সন্তানরা</strong> অংশ নিতে পারবে (<strong>একই পরিবার থেকে শুধুমাত্র একজন সন্তান</strong>)।</li>
                 <li>প্রতিটি সন্তানের জন্য <strong>সর্বোচ্চ ২০ মিনিট</strong> সময় নির্ধারিত।</li>
                 <li>একবার শুরু করলে সময় বিরতি দেওয়া যাবে না — ২০ মিনিট পর স্বয়ংক্রিয়ভাবে জমা হবে।</li>
                 <li>কোনো অপশন থাকবে না; প্রতিটি প্রশ্নের উত্তর বক্সে <strong>ইংরেজিতে (English)</strong> টাইপ করতে হবে।</li>

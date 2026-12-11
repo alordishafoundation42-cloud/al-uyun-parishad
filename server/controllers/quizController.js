@@ -84,25 +84,37 @@ exports.verifyChild = async (req, res) => {
       });
     }
 
-    // 3. Check for duplicate attempt
+    // 3. Enforce: Only ONE child per family can participate + no duplicate attempt
     const childIdentifier = `${cleanMobile}_${matchingChild.name.toLowerCase().replace(/\s+/g, '')}`;
-    let existingAttempt = store.attempts.find(a => 
-      a.childIdentifier === childIdentifier && ['Completed', 'Expired'].includes(a.attemptStatus)
+    let familyAttempt = store.attempts.find(a =>
+      String(a.registrationId) === String(reg._id) ||
+      String(a.childIdentifier || '').startsWith(`${cleanMobile}_`)
     );
-    if (!existingAttempt && getDBStatus()) {
+    if (!familyAttempt && getDBStatus()) {
       try {
-        existingAttempt = await QuizAttempt.findOne({ 
-          childIdentifier,
-          attemptStatus: { $in: ['Completed', 'Expired'] }
+        familyAttempt = await QuizAttempt.findOne({
+          $or: [
+            { registrationId: reg._id },
+            { registrationId: String(reg._id) },
+            { childIdentifier: new RegExp('^' + cleanMobile + '_') }
+          ]
         });
       } catch {}
     }
 
-    if (existingAttempt) {
-      return res.status(409).json({
-        success: false,
-        message: 'এই সন্তান ইতিমধ্যে কুইজে অংশগ্রহণ সম্পন্ন করেছে। দ্বিতীয়বার অংশগ্রহণের সুযোগ নেই।'
-      });
+    if (familyAttempt) {
+      if (familyAttempt.childIdentifier !== childIdentifier) {
+        return res.status(409).json({
+          success: false,
+          message: `একই পরিবার থেকে শুধুমাত্র একজন সন্তান কুইজে অংশগ্রহণ করতে পারবে। এই পরিবার থেকে (${familyAttempt.childName}) ইতিমধ্যে অংশগ্রহণ করেছে।`
+        });
+      }
+      if (['Completed', 'Expired'].includes(familyAttempt.attemptStatus)) {
+        return res.status(409).json({
+          success: false,
+          message: 'এই সন্তান ইতিমধ্যে কুইজে অংশগ্রহণ সম্পন্ন করেছে। দ্বিতীয়বার অংশগ্রহণের সুযোগ নেই।'
+        });
+      }
     }
 
     return res.status(200).json({
@@ -141,6 +153,27 @@ exports.startQuiz = async (req, res) => {
       try {
         attempt = await QuizAttempt.findOne({ childIdentifier });
       } catch {}
+    }
+
+    // Enforce one child per family even on direct /quiz/start calls
+    if (!attempt) {
+      let otherFamilyAttempt = store.attempts.find(a =>
+        String(a.registrationId) === String(registrationId) && a.childIdentifier !== childIdentifier
+      );
+      if (!otherFamilyAttempt && getDBStatus()) {
+        try {
+          otherFamilyAttempt = await QuizAttempt.findOne({
+            $or: [{ registrationId }, { registrationId: String(registrationId) }],
+            childIdentifier: { $ne: childIdentifier }
+          });
+        } catch {}
+      }
+      if (otherFamilyAttempt) {
+        return res.status(409).json({
+          success: false,
+          message: `একই পরিবার থেকে শুধুমাত্র একজন সন্তান কুইজে অংশগ্রহণ করতে পারবে। এই পরিবার থেকে (${otherFamilyAttempt.childName}) ইতিমধ্যে অংশগ্রহণ করেছে।`
+        });
+      }
     }
 
     const now = new Date();
