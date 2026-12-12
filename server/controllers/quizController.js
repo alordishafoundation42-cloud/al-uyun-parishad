@@ -39,8 +39,15 @@ const getDistractors = (type, correctAnswer) => {
   return [...shuffled, correctAnswer].sort(() => 0.5 - Math.random());
 };
 
-// 1. Verify Child Eligibility (Venue based)
+// 1. Verify Child Eligibility (CLOSED)
 exports.verifyChild = async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'কুইজ প্রতিযোগিতায় অংশগ্রহণের সময়সীমা সমাপ্ত হয়েছে। নতুন করে অংশগ্রহণ করা যাবে না।'
+  });
+};
+
+exports._verifyChildLegacy = async (req, res) => {
   try {
     const { mobile, childName } = req.body;
 
@@ -136,8 +143,15 @@ exports.verifyChild = async (req, res) => {
   }
 };
 
-// 2. Start Quiz & Get Questions (Backend Controlled Timer)
+// 2. Start Quiz & Get Questions (CLOSED)
 exports.startQuiz = async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'কুইজ প্রতিযোগিতায় অংশগ্রহণের সময়সীমা সমাপ্ত হয়েছে।'
+  });
+};
+
+exports._startQuizLegacy = async (req, res) => {
   try {
     const { registrationId, childName, childIdentifier } = req.body;
 
@@ -262,8 +276,15 @@ exports.startQuiz = async (req, res) => {
   }
 };
 
-// 3. Submit Quiz & Backend Scoring
+// 3. Submit Quiz & Backend Scoring (CLOSED)
 exports.submitQuiz = async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'কুইজ প্রতিযোগিতায় অংশগ্রহণের সময়সীমা সমাপ্ত হয়েছে।'
+  });
+};
+
+exports._submitQuizLegacy = async (req, res) => {
   try {
     const { attemptId, childIdentifier, answers = [] } = req.body;
 

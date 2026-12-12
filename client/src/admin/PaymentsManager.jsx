@@ -33,7 +33,7 @@ export default function PaymentsManager() {
     setLoading(true);
     try {
       const res = await api.get('/admin/registrations', {
-        params: { paymentStatus: filter, search, limit: 50 }
+        params: { paymentStatus: filter, search, limit: 500 }
       });
       if (res.data.success) {
         setRegistrations(res.data.data.registrations);

@@ -50,6 +50,7 @@ export default function RegistrationsManager() {
   const [savingFamily, setSavingFamily] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [message, setMessage] = useState('');
 
   // Bengali number converter
@@ -62,11 +63,12 @@ export default function RegistrationsManager() {
     setLoading(true);
     try {
       const res = await api.get('/admin/registrations', {
-        params: { search, paymentStatus: paymentFilter, page, limit: 15 }
+        params: { search, paymentStatus: paymentFilter, page, limit: 500 }
       });
       if (res.data.success) {
         setRegistrations(res.data.data.registrations);
         setTotalPages(res.data.data.pages || 1);
+        setTotalCount(res.data.data.total ?? res.data.data.registrations?.length ?? 0);
       }
     } catch (err) {
       setRegistrations([]);
@@ -294,6 +296,34 @@ export default function RegistrationsManager() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Summary & Pagination Footer */}
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+          <div>
+            মোট প্রদর্শিত: <strong>{toBangla(registrations.length)}</strong> / সর্বমোট <strong>{toBangla(totalCount || registrations.length)}</strong> জন
+          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                className="btn btn-xs btn-outline border-slate-300"
+              >
+                পূর্ববর্তী
+              </button>
+              <span className="font-mono">পৃষ্ঠা {toBangla(page)} / {toBangla(totalPages)}</span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                className="btn btn-xs btn-outline border-slate-300"
+              >
+                পরবর্তী
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

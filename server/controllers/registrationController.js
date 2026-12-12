@@ -27,8 +27,16 @@ const generateRegNumber = async () => {
   return `AUP-${year}-${maxSerial + 1}`;
 };
 
-// 1. Submit Registration (Public)
+// 1. Submit Registration (Public - CLOSED)
 exports.createRegistration = async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'বার্ষিক মিলনমেলা–২০২৬-এর অনলাইন রেজিস্ট্রেশন কার্যক্রম সমাপ্ত হয়েছে। নতুন করে রেজিস্ট্রেশন করা যাবে না।'
+  });
+};
+
+// Legacy createRegistration kept below if needed
+exports._createRegistrationLegacy = async (req, res) => {
   try {
     const {
       friendName,
