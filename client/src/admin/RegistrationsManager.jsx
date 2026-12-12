@@ -15,10 +15,28 @@ import {
   Mail,
   MapPin,
   Image as ImageIcon,
-  ExternalLink
+  ExternalLink,
+  BookOpen
 } from 'lucide-react';
 import api from '../services/api';
 import { downloadRegistrationsCSV } from '../utils/exportCsv';
+
+const DEGREE_BN_TO_EN = {
+  'দাখিল': 'Dakhil', 'আলিম': 'Alim', 'ফাজিল': 'Fazil', 'কামিল': 'Kamil',
+  'স্নাতক': 'Honours', 'স্নাতকোত্তর': 'Masters', 'এমফিল': 'MPhil', 'পিএইচডি': 'PhD', 'অন্যান্য': 'Other'
+};
+const KAMIL_BN_TO_EN = { 'হাদিস': 'Hadith', 'তাফসির': 'Tafsir', 'ফিকহ': 'Fiqh', 'আদব': 'Adab' };
+const calcAgeYears = (dobStr) => {
+  if (!dobStr) return '';
+  const dob = new Date(dobStr);
+  if (isNaN(dob.getTime())) return '';
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+  return age >= 0 ? String(age) : '';
+};
+const isKamil = (v) => String(v || '').toLowerCase().includes('kamil') || String(v || '').includes('কামিল');
 
 export default function RegistrationsManager() {
   const [registrations, setRegistrations] = useState([]);
@@ -28,6 +46,8 @@ export default function RegistrationsManager() {
   const [paymentFilter, setPaymentFilter] = useState('All');
   const [selectedReg, setSelectedReg] = useState(null);
   const [editReg, setEditReg] = useState(null);
+  const [familyModalReg, setFamilyModalReg] = useState(null);
+  const [savingFamily, setSavingFamily] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [message, setMessage] = useState('');
@@ -213,7 +233,40 @@ export default function RegistrationsManager() {
                         <span className="text-xs text-slate-400">পাঠানো হয়নি</span>
                       )}
                     </td>
-                    <td className="text-right space-x-1">
+                    <td className="text-right space-x-1 whitespace-nowrap">
+                      <button
+                        onClick={() => {
+                          const firstChild = (reg.familyMembers || []).find(m => ['ছেলে', 'মেয়ে', 'সন্তান'].includes(m.relationship))?.name || '';
+                          setFamilyModalReg({
+                            _id: reg._id,
+                            registrationNumber: reg.registrationNumber,
+                            friendName: reg.friendName || '',
+                            motherName: reg.motherName || '',
+                            motherMobile: reg.motherMobile || '',
+                            highestDegree: DEGREE_BN_TO_EN[reg.highestDegree] || reg.highestDegree || '',
+                            kamilSubject: KAMIL_BN_TO_EN[reg.kamilSubject] || reg.kamilSubject || '',
+                            fatherDegreeInstitution: reg.fatherDegreeInstitution || '',
+                            motherDegree: DEGREE_BN_TO_EN[reg.motherDegree] || reg.motherDegree || '',
+                            motherKamilSubject: KAMIL_BN_TO_EN[reg.motherKamilSubject] || reg.motherKamilSubject || '',
+                            motherDegreeInstitution: reg.motherDegreeInstitution || '',
+                            villageOrWard: reg.villageOrWard || '',
+                            postOffice: reg.postOffice || '',
+                            paternalGrandfatherName: reg.paternalGrandfatherName || '',
+                            paternalGrandmotherName: reg.paternalGrandmotherName || '',
+                            maternalGrandmotherName: reg.maternalGrandmotherName || '',
+                            maternalGrandfatherName: reg.maternalGrandfatherName || '',
+                            profession: reg.profession || '',
+                            motherProfession: reg.motherProfession || '',
+                            fatherDob: reg.fatherDob || '',
+                            motherDob: reg.motherDob || '',
+                            participatingChildName: firstChild
+                          });
+                        }}
+                        className="btn btn-xs bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold"
+                        title="পারিবারিক ও কুইজ তথ্য পূরণ করুন"
+                      >
+                        <BookOpen className="w-3 h-3 mr-1" /> তথ্য পূরণ
+                      </button>
                       <button
                         onClick={() => setSelectedReg(reg)}
                         className="btn btn-xs btn-ghost text-slate-700 hover:bg-slate-200"
@@ -447,6 +500,159 @@ export default function RegistrationsManager() {
               <div className="pt-2 flex justify-end space-x-2">
                 <button type="button" onClick={() => setEditReg(null)} className="btn btn-sm btn-ghost">বাতিল</button>
                 <button type="submit" className="btn btn-sm btn-primary bg-emerald-800 text-white">সংরক্ষণ করুন</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Family Info / Quiz Answer Key Fill-up Modal */}
+      {familyModalReg && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="p-5 bg-emerald-950 text-white flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold flex items-center space-x-2">
+                  <BookOpen className="w-5 h-5 text-gold-400" />
+                  <span>অ্যাডমিন কর্তৃক পারিবারিক ও কুইজ তথ্য পূরণ</span>
+                </h2>
+                <p className="text-xs text-emerald-200 mt-0.5">
+                  নিবন্ধন: <strong className="font-mono text-gold-300">{familyModalReg.registrationNumber}</strong> — সব তথ্য ইংরেজিতে (English) পূরণ করুন
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFamilyModalReg(null)}
+                className="p-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingFamily(true);
+                try {
+                  const payload = {
+                    ...familyModalReg,
+                    kamilSubject: isKamil(familyModalReg.highestDegree) ? familyModalReg.kamilSubject : '',
+                    motherKamilSubject: isKamil(familyModalReg.motherDegree) ? familyModalReg.motherKamilSubject : '',
+                    fatherAge: calcAgeYears(familyModalReg.fatherDob),
+                    motherAge: calcAgeYears(familyModalReg.motherDob)
+                  };
+                  delete payload._id;
+                  delete payload.registrationNumber;
+                  await api.put(`/admin/registrations/${familyModalReg._id}`, payload);
+                  setMessage(`${familyModalReg.registrationNumber}-এর পারিবারিক তথ্য সফলভাবে সংরক্ষিত হয়েছে।`);
+                  setFamilyModalReg(null);
+                  fetchRegistrations();
+                } catch (err) {
+                  alert(err.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+                } finally {
+                  setSavingFamily(false);
+                }
+              }}
+              className="p-6 overflow-y-auto space-y-4 text-xs flex-1"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="font-semibold block mb-1">১. নিজের সার্টিফিকেট অনুযায়ী পূর্ণ নাম (English)</label>
+                  <input type="text" value={familyModalReg.friendName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, friendName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">২. স্ত্রীর সার্টিফিকেট অনুযায়ী পূর্ণ নাম (English)</label>
+                  <input type="text" value={familyModalReg.motherName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">৩. স্ত্রীর মোবাইল নম্বর</label>
+                  <input type="text" value={familyModalReg.motherMobile} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherMobile: e.target.value })} className="input input-bordered input-sm w-full font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">৪. নিজের সর্বোচ্চ ডিগ্রি (English)</label>
+                  <input type="text" value={familyModalReg.highestDegree} onChange={(e) => setFamilyModalReg({ ...familyModalReg, highestDegree: e.target.value })} placeholder="e.g. Kamil / Masters / Honours" className="input input-bordered input-sm w-full" />
+                </div>
+                {isKamil(familyModalReg.highestDegree) && (
+                  <div className="sm:col-span-2 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                    <label className="font-semibold block mb-1 text-emerald-900">নিজের কামিলের বিষয় (English)</label>
+                    <input type="text" value={familyModalReg.kamilSubject} onChange={(e) => setFamilyModalReg({ ...familyModalReg, kamilSubject: e.target.value })} placeholder="e.g. Hadith / Tafsir / Fiqh / Adab" className="input input-bordered input-sm w-full bg-white" />
+                  </div>
+                )}
+                <div className="sm:col-span-2">
+                  <label className="font-semibold block mb-1">৫. নিজের সর্বোচ্চ ডিগ্রির প্রতিষ্ঠান (English)</label>
+                  <input type="text" value={familyModalReg.fatherDegreeInstitution} onChange={(e) => setFamilyModalReg({ ...familyModalReg, fatherDegreeInstitution: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">৬. স্ত্রীর সর্বোচ্চ ডিগ্রি (English)</label>
+                  <input type="text" value={familyModalReg.motherDegree} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherDegree: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                {isKamil(familyModalReg.motherDegree) && (
+                  <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                    <label className="font-semibold block mb-1 text-emerald-900">স্ত্রীর কামিলের বিষয় (English)</label>
+                    <input type="text" value={familyModalReg.motherKamilSubject} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherKamilSubject: e.target.value })} className="input input-bordered input-sm w-full bg-white" />
+                  </div>
+                )}
+                <div className={isKamil(familyModalReg.motherDegree) ? 'sm:col-span-2' : ''}>
+                  <label className="font-semibold block mb-1">৭. স্ত্রীর সর্বোচ্চ ডিগ্রির প্রতিষ্ঠান (English)</label>
+                  <input type="text" value={familyModalReg.motherDegreeInstitution} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherDegreeInstitution: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">৮. গ্রাম / ওয়ার্ডের নাম (English)</label>
+                  <input type="text" value={familyModalReg.villageOrWard} onChange={(e) => setFamilyModalReg({ ...familyModalReg, villageOrWard: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">৯. পোস্ট অফিসের নাম ও কোড নম্বর (English)</label>
+                  <input type="text" value={familyModalReg.postOffice} onChange={(e) => setFamilyModalReg({ ...familyModalReg, postOffice: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১০. বাবার নাম (English)</label>
+                  <input type="text" value={familyModalReg.paternalGrandfatherName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, paternalGrandfatherName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১১. মায়ের নাম (English)</label>
+                  <input type="text" value={familyModalReg.paternalGrandmotherName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, paternalGrandmotherName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১২. শাশুড়ির নাম (English)</label>
+                  <input type="text" value={familyModalReg.maternalGrandmotherName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, maternalGrandmotherName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১৩. শ্বশুরের নাম (English)</label>
+                  <input type="text" value={familyModalReg.maternalGrandfatherName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, maternalGrandfatherName: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১৪. নিজের বর্তমান পেশা (English)</label>
+                  <input type="text" value={familyModalReg.profession} onChange={(e) => setFamilyModalReg({ ...familyModalReg, profession: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১৫. স্ত্রীর বর্তমান পেশা (English)</label>
+                  <input type="text" value={familyModalReg.motherProfession} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherProfession: e.target.value })} className="input input-bordered input-sm w-full" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১৬. নিজের জন্মতারিখ (সনদ অনুসারে)</label>
+                  <input type="date" value={familyModalReg.fatherDob} onChange={(e) => setFamilyModalReg({ ...familyModalReg, fatherDob: e.target.value })} className="input input-bordered input-sm w-full font-mono" />
+                  {familyModalReg.fatherDob && calcAgeYears(familyModalReg.fatherDob) && (
+                    <span className="text-[11px] text-emerald-700 font-semibold">হিসাবকৃত বয়স: {calcAgeYears(familyModalReg.fatherDob)} বছর</span>
+                  )}
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">১৭. স্ত্রীর জন্মতারিখ (সনদ অনুসারে)</label>
+                  <input type="date" value={familyModalReg.motherDob} onChange={(e) => setFamilyModalReg({ ...familyModalReg, motherDob: e.target.value })} className="input input-bordered input-sm w-full font-mono" />
+                  {familyModalReg.motherDob && calcAgeYears(familyModalReg.motherDob) && (
+                    <span className="text-[11px] text-emerald-700 font-semibold">হিসাবকৃত বয়স: {calcAgeYears(familyModalReg.motherDob)} বছর</span>
+                  )}
+                </div>
+                <div className="sm:col-span-2 pt-2 border-t">
+                  <label className="font-semibold block mb-1 text-emerald-900">কুইজে অংশগ্রহণকারী সন্তানের নাম</label>
+                  <input type="text" value={familyModalReg.participatingChildName} onChange={(e) => setFamilyModalReg({ ...familyModalReg, participatingChildName: e.target.value })} placeholder="যে সন্তান কুইজ দেবে তার নাম" className="input input-bordered input-sm w-full bg-emerald-50/40" />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t flex justify-end space-x-2">
+                <button type="button" onClick={() => setFamilyModalReg(null)} className="btn btn-sm btn-ghost">বাতিল</button>
+                <button type="submit" disabled={savingFamily} className="btn btn-sm bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-5">
+                  {savingFamily ? <span className="loading loading-spinner loading-xs"></span> : 'সংরক্ষণ করুন'}
+                </button>
               </div>
             </form>
           </div>

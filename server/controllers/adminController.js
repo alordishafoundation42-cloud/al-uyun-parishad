@@ -122,14 +122,31 @@ exports.getRegistrationById = async (req, res) => {
 // 4. Update Registration
 exports.updateRegistration = async (req, res) => {
   try {
+    const { participatingChildName, ...updateFields } = req.body;
     let reg = store.registrations.find(r => String(r._id) === String(req.params.id));
     if (reg) {
-      Object.assign(reg, req.body);
+      Object.assign(reg, updateFields);
     }
     if (getDBStatus()) {
       try {
-        reg = await Registration.findByIdAndUpdate(req.params.id, req.body, { new: true });
-      } catch {}
+        const updateQuery = { $set: updateFields };
+        const childTrim = String(participatingChildName || '').trim();
+        if (childTrim) {
+          const existingDoc = await Registration.findById(req.params.id).lean();
+          const exists = existingDoc && (existingDoc.familyMembers || []).some(m =>
+            m.name.toLowerCase() === childTrim.toLowerCase() &&
+            ['ছেলে', 'মেয়ে', 'সন্তান'].includes(m.relationship)
+          );
+          if (!exists) {
+            updateQuery.$push = {
+              familyMembers: { name: childTrim, age: 10, gender: 'পুরুষ', relationship: 'ছেলে' }
+            };
+          }
+        }
+        reg = await Registration.findByIdAndUpdate(req.params.id, updateQuery, { new: true });
+      } catch (err) {
+        console.error('updateRegistration DB error:', err.message);
+      }
     }
     return res.status(200).json({
       success: true,
