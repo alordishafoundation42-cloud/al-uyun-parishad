@@ -274,25 +274,25 @@ export default function Registration() {
       newErrors.fatherDob = 'সনদ অনুসারে জন্মতারিখ নির্বাচন করুন';
     }
 
-    if (!formData.motherName.trim()) newErrors.motherName = 'মায়ের সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
+    if (!formData.motherName.trim()) newErrors.motherName = 'স্ত্রীর সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
     if (!formData.motherMobile.trim()) {
-      newErrors.motherMobile = 'মায়ের মোবাইল নম্বর লিখুন';
+      newErrors.motherMobile = 'স্ত্রীর মোবাইল নম্বর লিখুন';
     } else if (!/^01[3-9]\d{8}$/.test(toEnglishDigits(formData.motherMobile).replace(/\D/g, ''))) {
       newErrors.motherMobile = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন';
     }
-    if (!formData.motherDegree.trim()) newErrors.motherDegree = 'মায়ের সর্বোচ্চ ডিগ্রির নাম ইংরেজিতে লিখুন';
-    if (!formData.motherDegreeInstitution.trim()) newErrors.motherDegreeInstitution = 'মায়ের ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
-    if (!formData.motherProfession.trim()) newErrors.motherProfession = 'মায়ের বর্তমান পেশা ইংরেজিতে লিখুন';
+    if (!formData.motherDegree.trim()) newErrors.motherDegree = 'স্ত্রীর সর্বোচ্চ ডিগ্রির নাম ইংরেজিতে লিখুন';
+    if (!formData.motherDegreeInstitution.trim()) newErrors.motherDegreeInstitution = 'স্ত্রীর ডিগ্রি অর্জনের প্রতিষ্ঠানের নাম ইংরেজিতে লিখুন';
+    if (!formData.motherProfession.trim()) newErrors.motherProfession = 'স্ত্রীর বর্তমান পেশা ইংরেজিতে লিখুন';
     if (!formData.motherDob || !calculateAgeYears(formData.motherDob)) {
-      newErrors.motherDob = 'সনদ অনুসারে মায়ের জন্মতারিখ নির্বাচন করুন';
+      newErrors.motherDob = 'সনদ অনুসারে স্ত্রীর জন্মতারিখ নির্বাচন করুন';
     }
 
     if (!formData.villageOrWard.trim()) newErrors.villageOrWard = 'গ্রাম / ওয়ার্ডের নাম ইংরেজিতে লিখুন';
     if (!formData.postOffice.trim()) newErrors.postOffice = 'পোস্ট অফিসের নাম ও নম্বর ইংরেজিতে লিখুন';
-    if (!formData.paternalGrandfatherName.trim()) newErrors.paternalGrandfatherName = 'দাদার নাম ইংরেজিতে লিখুন';
-    if (!formData.paternalGrandmotherName.trim()) newErrors.paternalGrandmotherName = 'দাদির নাম ইংরেজিতে লিখুন';
-    if (!formData.maternalGrandfatherName.trim()) newErrors.maternalGrandfatherName = 'নানার নাম ইংরেজিতে লিখুন';
-    if (!formData.maternalGrandmotherName.trim()) newErrors.maternalGrandmotherName = 'নানির নাম ইংরেজিতে লিখুন';
+    if (!formData.paternalGrandfatherName.trim()) newErrors.paternalGrandfatherName = 'বাবার নাম ইংরেজিতে লিখুন';
+    if (!formData.paternalGrandmotherName.trim()) newErrors.paternalGrandmotherName = 'মায়ের নাম ইংরেজিতে লিখুন';
+    if (!formData.maternalGrandfatherName.trim()) newErrors.maternalGrandfatherName = 'শ্বশুরের নাম ইংরেজিতে লিখুন';
+    if (!formData.maternalGrandmotherName.trim()) newErrors.maternalGrandmotherName = 'শাশুড়ির নাম ইংরেজিতে লিখুন';
 
     if (!formData.presentAddress.trim()) newErrors.presentAddress = 'বর্তমান ঠিকানা লিখুন';
     if (!formData.permanentAddress.trim()) newErrors.permanentAddress = 'স্থায়ী/গ্রামের ঠিকানা লিখুন';
@@ -456,7 +456,7 @@ export default function Registration() {
             <div className="border-b border-emerald-100 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-emerald-900">
               <div className="flex items-center space-x-2">
                 <User className="w-6 h-6 text-gold-600" />
-                <h2 className="text-xl font-bold">ক. মূল নিবন্ধিত বন্ধু (বাবা), মা ও পারিবারিক তথ্য</h2>
+                <h2 className="text-xl font-bold">ক. মূল নিবন্ধিত বন্ধু (নিজের), স্ত্রী ও পারিবারিক তথ্য</h2>
               </div>
               <span className="text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
                 তথ্যগুলো ইংরেজিতে (English) লিখুন
@@ -468,7 +468,7 @@ export default function Registration() {
               {/* Full Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  বাবার পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  নিজের পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -484,7 +484,7 @@ export default function Registration() {
               {/* Father Date of Birth (Auto-calculates Age) */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  সনদ অনুসারে বাবার জন্মতারিখ <span className="text-red-500 ml-1">*</span>
+                  সনদ অনুসারে নিজের জন্মতারিখ <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="date"
@@ -505,7 +505,7 @@ export default function Registration() {
               {/* Mobile Number */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  বাবার মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
+                  নিজের মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -539,7 +539,7 @@ export default function Registration() {
               {/* Profession */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  বাবার বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  নিজের বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -555,7 +555,7 @@ export default function Registration() {
               {/* Highest Educational Degree */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  বাবার সর্বোচ্চ ডিগ্রির নাম <span className="text-red-500 ml-1">*</span>
+                  নিজের সর্বোচ্চ ডিগ্রির নাম <span className="text-red-500 ml-1">*</span>
                 </label>
                 <select
                   name="highestDegree"
@@ -595,7 +595,7 @@ export default function Registration() {
               {/* Father Degree Institution */}
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  বাবা সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  নিজের সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -610,13 +610,13 @@ export default function Registration() {
 
               {/* Sub-header: Mother's Information */}
               <div className="sm:col-span-2 pt-3 border-t border-emerald-100">
-                <h3 className="text-base font-bold text-emerald-900">মায়ের তথ্য (ইংরেজিতে পূরণ করুন)</h3>
+                <h3 className="text-base font-bold text-emerald-900">স্ত্রীর তথ্য (ইংরেজিতে পূরণ করুন)</h3>
               </div>
 
               {/* Mother Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মায়ের পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  স্ত্রীর পূর্ণ নাম (সার্টিফিকেট অনুযায়ী — ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -632,7 +632,7 @@ export default function Registration() {
               {/* Mother Date of Birth (Auto-calculates Age) */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  সনদ অনুসারে মায়ের জন্মতারিখ <span className="text-red-500 ml-1">*</span>
+                  সনদ অনুসারে স্ত্রীর জন্মতারিখ <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="date"
@@ -653,7 +653,7 @@ export default function Registration() {
               {/* Mother Mobile */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মায়ের মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
+                  স্ত্রীর মোবাইল নম্বর (১১ ডিজিট) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -669,7 +669,7 @@ export default function Registration() {
               {/* Mother Profession */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মায়ের বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  স্ত্রীর বর্তমান পেশা (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -685,7 +685,7 @@ export default function Registration() {
               {/* Mother Highest Degree */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মায়ের সর্বোচ্চ ডিগ্রির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  স্ত্রীর সর্বোচ্চ ডিগ্রির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -701,7 +701,7 @@ export default function Registration() {
               {/* Mother Degree Institution */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  মা সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  স্ত্রী সর্বোচ্চ ডিগ্রি কোন প্রতিষ্ঠান থেকে অর্জন করেছেন (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -714,15 +714,15 @@ export default function Registration() {
                 {errors.motherDegreeInstitution && <p className="text-xs text-red-500 mt-1">{errors.motherDegreeInstitution}</p>}
               </div>
 
-              {/* Sub-header: Grandparents & Village/Post Office */}
+              {/* Sub-header: Parents, In-laws & Village/Post Office */}
               <div className="sm:col-span-2 pt-3 border-t border-emerald-100">
-                <h3 className="text-base font-bold text-emerald-900">দাদা-দাদি, নানা-নানি ও গ্রামের তথ্য (ইংরেজিতে লিখুন)</h3>
+                <h3 className="text-base font-bold text-emerald-900">বাবা-মা, শ্বশুর-শাশুড়ি ও গ্রামের তথ্য (ইংরেজিতে লিখুন)</h3>
               </div>
 
-              {/* Paternal Grandfather */}
+              {/* Father's Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  দাদার নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  বাবার নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -735,10 +735,10 @@ export default function Registration() {
                 {errors.paternalGrandfatherName && <p className="text-xs text-red-500 mt-1">{errors.paternalGrandfatherName}</p>}
               </div>
 
-              {/* Paternal Grandmother */}
+              {/* Mother's Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  দাদির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  মায়ের নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -751,10 +751,10 @@ export default function Registration() {
                 {errors.paternalGrandmotherName && <p className="text-xs text-red-500 mt-1">{errors.paternalGrandmotherName}</p>}
               </div>
 
-              {/* Maternal Grandfather */}
+              {/* Father-in-law's Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  নানার নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  শ্বশুরের নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -767,10 +767,10 @@ export default function Registration() {
                 {errors.maternalGrandfatherName && <p className="text-xs text-red-500 mt-1">{errors.maternalGrandfatherName}</p>}
               </div>
 
-              {/* Maternal Grandmother */}
+              {/* Mother-in-law's Name */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-slate-800 flex items-center">
-                  নানির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
+                  শাশুড়ির নাম (ইংরেজিতে) <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   type="text"
