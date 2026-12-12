@@ -13,6 +13,7 @@ import RegistrationSuccess from './pages/RegistrationSuccess';
 import RegistrationStatus from './pages/RegistrationStatus';
 import Quiz from './pages/Quiz';
 import QuizResults from './pages/QuizResults';
+import FatherFamilyPortal from './pages/FatherFamilyPortal';
 import Contact from './pages/Contact';
 import Privacy from './pages/Privacy';
 import NotFound from './pages/NotFound';
@@ -37,6 +38,8 @@ export default function App() {
         <Route path="/registration-status" element={<RegistrationStatus />} />
         <Route path="/quiz" element={<Quiz />} />
         <Route path="/quiz-results" element={<QuizResults />} />
+        <Route path="/family-info" element={<FatherFamilyPortal />} />
+        <Route path="/father-portal" element={<FatherFamilyPortal />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />

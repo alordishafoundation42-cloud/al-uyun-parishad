@@ -374,3 +374,218 @@ exports.getRegistrationStatus = async (req, res) => {
     });
   }
 };
+
+// Helper: Calculate full years from DOB string
+const calcAgeYears = (dobStr) => {
+  if (!dobStr) return '';
+  const dob = new Date(dobStr);
+  if (isNaN(dob.getTime())) return '';
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+  return age >= 0 ? String(age) : '';
+};
+
+// 3. Father Portal: Verify already-registered father by mobile or registration number
+exports.verifyFatherForPortal = async (req, res) => {
+  try {
+    const raw = String(req.body.identifier || '').trim();
+    if (!raw) {
+      return res.status(400).json({
+        success: false,
+        message: 'আপনার নিবন্ধিত মোবাইল নম্বর অথবা রেজিস্ট্রেশন নম্বর প্রদান করুন।'
+      });
+    }
+
+    const banglaMap = { '০':'0', '১':'1', '২':'2', '৩':'3', '৪':'4', '৫':'5', '৬':'6', '৭':'7', '৮':'8', '৯':'9' };
+    const converted = raw.replace(/[০-৯]/g, d => banglaMap[d]).trim();
+    const upper = converted.toUpperCase();
+    const digitsOnly = converted.replace(/\D/g, '');
+    const isMobileQuery = digitsOnly.length >= 10 && digitsOnly.length <= 11;
+
+    const searchVariants = [upper];
+    if (/^\d{4}$/.test(converted)) searchVariants.push(`AUP-2026-${converted}`);
+
+    let reg = store.registrations.find(r => {
+      const matchReg = r.registrationNumber && searchVariants.includes(r.registrationNumber.toUpperCase());
+      const matchMob = isMobileQuery && r.mobile && r.mobile.replace(/\D/g, '').endsWith(digitsOnly.slice(-10));
+      return matchReg || matchMob;
+    });
+
+    if (!reg && getDBStatus()) {
+      const conditions = searchVariants.map(v => ({
+        registrationNumber: new RegExp('^' + v.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i')
+      }));
+      if (isMobileQuery) {
+        conditions.push({ mobile: new RegExp(digitsOnly.slice(-10) + '$') });
+      }
+      reg = await Registration.findOne({ $or: conditions }).lean();
+    }
+
+    if (!reg) {
+      return res.status(404).json({
+        success: false,
+        message: 'এই মোবাইল নম্বর বা রেজিস্ট্রেশন নম্বরে কোনো নিবন্ধন পাওয়া যায়নি। অনুগ্রহ করে সঠিক নম্বর দিন।'
+      });
+    }
+
+    const children = Array.isArray(reg.familyMembers)
+      ? reg.familyMembers.filter(m => ['ছেলে', 'মেয়ে', 'সন্তান'].includes(m.relationship)).map(m => m.name)
+      : [];
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        registrationId: reg._id,
+        registrationNumber: reg.registrationNumber,
+        mobile: reg.mobile,
+        friendName: reg.friendName || '',
+        profession: reg.profession || '',
+        highestDegree: reg.highestDegree || '',
+        fatherDegreeInstitution: reg.fatherDegreeInstitution || '',
+        fatherDob: reg.fatherDob || '',
+        fatherAge: reg.fatherAge || calcAgeYears(reg.fatherDob),
+        motherName: reg.motherName || '',
+        motherMobile: reg.motherMobile || '',
+        motherProfession: reg.motherProfession || '',
+        motherDegree: reg.motherDegree || '',
+        motherDegreeInstitution: reg.motherDegreeInstitution || '',
+        motherDob: reg.motherDob || '',
+        motherAge: reg.motherAge || calcAgeYears(reg.motherDob),
+        villageOrWard: reg.villageOrWard || '',
+        postOffice: reg.postOffice || '',
+        paternalGrandfatherName: reg.paternalGrandfatherName || '',
+        paternalGrandmotherName: reg.paternalGrandmotherName || '',
+        maternalGrandfatherName: reg.maternalGrandfatherName || '',
+        maternalGrandmotherName: reg.maternalGrandmotherName || '',
+        children
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'তথ্য যাচাইয়ে সমস্যা হয়েছে: ' + error.message
+    });
+  }
+};
+
+// 4. Father Portal: Update family details / quiz answer key (no payment needed)
+exports.updateFamilyInfoPortal = async (req, res) => {
+  try {
+    const {
+      registrationId,
+      mobile,
+      friendName,
+      fatherDob,
+      fatherAge,
+      profession,
+      highestDegree,
+      fatherDegreeInstitution,
+      motherName,
+      motherMobile,
+      motherProfession,
+      motherDegree,
+      motherDegreeInstitution,
+      motherDob,
+      motherAge,
+      villageOrWard,
+      postOffice,
+      paternalGrandfatherName,
+      paternalGrandmotherName,
+      maternalGrandfatherName,
+      maternalGrandmotherName,
+      participatingChildName
+    } = req.body;
+
+    if (!registrationId || !mobile) {
+      return res.status(400).json({
+        success: false,
+        message: 'নিবন্ধন তথ্য অসম্পূর্ণ।'
+      });
+    }
+
+    const cleanMob = String(mobile).replace(/\D/g, '');
+    const computedFatherAge = calcAgeYears(fatherDob) || String(fatherAge || '').replace(/\D/g, '');
+    const computedMotherAge = calcAgeYears(motherDob) || String(motherAge || '').replace(/\D/g, '');
+
+    const updates = {
+      friendName: String(friendName || '').trim(),
+      fatherDob: String(fatherDob || '').trim(),
+      fatherAge: computedFatherAge,
+      profession: String(profession || '').trim(),
+      highestDegree: String(highestDegree || '').trim(),
+      fatherDegreeInstitution: String(fatherDegreeInstitution || '').trim(),
+      motherName: String(motherName || '').trim(),
+      motherMobile: String(motherMobile || '').replace(/\D/g, ''),
+      motherProfession: String(motherProfession || '').trim(),
+      motherDegree: String(motherDegree || '').trim(),
+      motherDegreeInstitution: String(motherDegreeInstitution || '').trim(),
+      motherDob: String(motherDob || '').trim(),
+      motherAge: computedMotherAge,
+      villageOrWard: String(villageOrWard || '').trim(),
+      postOffice: String(postOffice || '').trim(),
+      paternalGrandfatherName: String(paternalGrandfatherName || '').trim(),
+      paternalGrandmotherName: String(paternalGrandmotherName || '').trim(),
+      maternalGrandfatherName: String(maternalGrandfatherName || '').trim(),
+      maternalGrandmotherName: String(maternalGrandmotherName || '').trim()
+    };
+
+    // Remove empty friendName/profession/highestDegree if accidentally blank so required fields aren't wiped
+    if (!updates.friendName) delete updates.friendName;
+    if (!updates.profession) delete updates.profession;
+    if (!updates.highestDegree) delete updates.highestDegree;
+
+    let updatedDoc = null;
+    if (getDBStatus()) {
+      const reg = await Registration.findById(registrationId);
+      if (!reg) {
+        return res.status(404).json({ success: false, message: 'রেজিস্ট্রেশন পাওয়া যায়নি।' });
+      }
+      if (!String(reg.mobile || '').replace(/\D/g, '').endsWith(cleanMob.slice(-10))) {
+        return res.status(403).json({ success: false, message: 'মোবাইল নম্বর মেলেনি।' });
+      }
+
+      Object.assign(reg, updates);
+
+      // Ensure participating child is listed in familyMembers if provided
+      const childTrim = String(participatingChildName || '').trim();
+      if (childTrim) {
+        const exists = (reg.familyMembers || []).some(m =>
+          m.name.toLowerCase() === childTrim.toLowerCase() &&
+          ['ছেলে', 'মেয়ে', 'সন্তান'].includes(m.relationship)
+        );
+        if (!exists) {
+          reg.familyMembers.push({
+            name: childTrim,
+            age: 10,
+            gender: 'পুরুষ',
+            relationship: 'ছেলে'
+          });
+        }
+      }
+
+      updatedDoc = await reg.save();
+    }
+
+    // Also update in-memory store if present
+    const storeIdx = store.registrations.findIndex(r => String(r._id) === String(registrationId));
+    if (storeIdx !== -1) {
+      Object.assign(store.registrations[storeIdx], updates);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'পারিবারিক তথ্য ও সন্তানের কুইজের উত্তরপত্র সফলভাবে সংরক্ষিত হয়েছে!',
+      data: {
+        registrationNumber: updatedDoc?.registrationNumber || '',
+        friendName: updates.friendName || updatedDoc?.friendName
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'তথ্য সংরক্ষণে সমস্যা হয়েছে: ' + error.message
+    });
+  }
+};

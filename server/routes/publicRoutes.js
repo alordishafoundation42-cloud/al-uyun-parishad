@@ -13,6 +13,8 @@ router.get('/gallery', galleryController.getPublicGallery);
 // Registration & Status
 router.post('/registrations', registrationController.createRegistration);
 router.get('/registrations/status/:registrationNumber', registrationController.getRegistrationStatus);
+router.post('/registrations/verify-father', registrationController.verifyFatherForPortal);
+router.put('/registrations/family-info', registrationController.updateFamilyInfoPortal);
 
 // Quiz
 router.post('/quiz/verify-child', quizController.verifyChild);
