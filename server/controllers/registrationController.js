@@ -5,14 +5,26 @@ const store = require('../utils/store');
 // Helper to generate unique registration number: AUP-2026-XXXX
 const generateRegNumber = async () => {
   const year = 2026;
-  let count = store.registrations.length;
+  let maxSerial = 1000;
+
+  if (store.registrations && store.registrations.length > 0) {
+    store.registrations.forEach(r => {
+      const m = String(r.registrationNumber || '').match(/(\d{4})$/);
+      if (m) maxSerial = Math.max(maxSerial, Number(m[1]));
+    });
+  }
+
   if (getDBStatus()) {
     try {
-      count = await Registration.countDocuments();
+      const latestDocs = await Registration.find({}, { registrationNumber: 1 }).lean();
+      latestDocs.forEach(r => {
+        const m = String(r.registrationNumber || '').match(/(\d{4})$/);
+        if (m) maxSerial = Math.max(maxSerial, Number(m[1]));
+      });
     } catch {}
   }
-  const serial = 1001 + count;
-  return `AUP-${year}-${serial}`;
+
+  return `AUP-${year}-${maxSerial + 1}`;
 };
 
 // 1. Submit Registration (Public)
