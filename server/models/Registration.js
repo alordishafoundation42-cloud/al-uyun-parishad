@@ -47,6 +47,7 @@ const registrationSchema = new mongoose.Schema({
   motherName: { type: String, trim: true, default: '' },
   motherMobile: { type: String, trim: true, default: '' },
   motherDegree: { type: String, trim: true, default: '' },
+  motherKamilSubject: { type: String, trim: true, default: '' },
   motherDegreeInstitution: { type: String, trim: true, default: '' },
   motherProfession: { type: String, trim: true, default: '' },
   motherDob: { type: String, trim: true, default: '' },

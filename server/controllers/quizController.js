@@ -340,13 +340,18 @@ exports.submitQuiz = async (req, res) => {
       'অন্যান্য': ['other', 'others']
     };
 
-    const matchDegree = (expectedRaw, submittedRaw) => {
+    const matchDegree = (expectedRaw, submittedRaw, kamilSubjectRaw = '') => {
       const sub = normalizeText(submittedRaw);
       const exp = normalizeText(expectedRaw);
       if (!sub || !exp) return false;
       if (sub === exp) return true;
       const aliases = degreeAliases[String(expectedRaw || '').trim()] || [];
-      return aliases.some(a => sub === a || sub.includes(a));
+      if (aliases.some(a => sub === a || sub.includes(a))) return true;
+      if (kamilSubjectRaw) {
+        const subNorm = normalizeText(kamilSubjectRaw);
+        if (subNorm && (sub === subNorm || sub.includes(subNorm))) return true;
+      }
+      return false;
     };
 
     const evaluateAnswer = (questionId, submittedRaw) => {
@@ -400,11 +405,11 @@ exports.submitQuiz = async (req, res) => {
       }
 
       if (questionId === 'reg_father_degree') {
-        return matchDegree(reg.highestDegree, submittedRaw);
+        return matchDegree(reg.highestDegree, submittedRaw, reg.kamilSubject);
       }
 
       if (questionId === 'reg_mother_degree') {
-        return matchDegree(reg.motherDegree, submittedRaw);
+        return matchDegree(reg.motherDegree, submittedRaw, reg.motherKamilSubject);
       }
 
       const fieldMap = {
