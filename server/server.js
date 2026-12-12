@@ -8,6 +8,7 @@ const publicRoutes = require('./routes/publicRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 // Connect to MongoDB Atlas (if configured)
@@ -36,10 +37,12 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Rate limiter for registration & quiz public endpoints to prevent spam
+// Rate limiter for registration & quiz public endpoints (supports shared venue Wi-Fi)
 const publicLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 120, // limit each IP to 120 requests per window
+  max: 1000, // high limit for shared venue Wi-Fi
+  standardHeaders: true,
+  legacyHeaders: false,
   message: {
     success: false,
     message: 'অতিরিক্ত অনুরোধ করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।'

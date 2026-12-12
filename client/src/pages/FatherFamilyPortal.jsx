@@ -130,12 +130,20 @@ export default function FatherFamilyPortal() {
     }
   };
 
+  const normalizeBdMobile = (val) => {
+    let digits = toEnglishDigits(val).replace(/\D/g, '');
+    if (digits.startsWith('880') && digits.length === 13) {
+      digits = '0' + digits.slice(3);
+    }
+    return digits;
+  };
+
   const validate = () => {
     const errs = {};
     if (!formData.friendName.trim()) errs.friendName = 'বাবার সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
     if (!formData.motherName.trim()) errs.motherName = 'মায়ের সার্টিফিকেট অনুযায়ী নাম ইংরেজিতে লিখুন';
-    if (!/^01[3-9]\d{8}$/.test(toEnglishDigits(formData.motherMobile).replace(/\D/g, ''))) {
-      errs.motherMobile = 'মায়ের সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন';
+    if (!/^01[3-9]\d{8}$/.test(normalizeBdMobile(formData.motherMobile))) {
+      errs.motherMobile = 'মায়ের সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 018XXXXXXXX)';
     }
     if (!formData.highestDegree.trim()) errs.highestDegree = 'বাবার সর্বোচ্চ ডিগ্রির নাম ইংরেজিতে লিখুন';
     if (!formData.fatherDegreeInstitution.trim()) errs.fatherDegreeInstitution = 'বাবার ডিগ্রির প্রতিষ্ঠান ইংরেজিতে লিখুন';
@@ -170,7 +178,7 @@ export default function FatherFamilyPortal() {
         registrationId: regInfo.registrationId,
         mobile: regInfo.mobile,
         ...formData,
-        motherMobile: toEnglishDigits(formData.motherMobile).replace(/\D/g, ''),
+        motherMobile: normalizeBdMobile(formData.motherMobile),
         fatherAge: calculateAgeYears(formData.fatherDob),
         motherAge: calculateAgeYears(formData.motherDob)
       };
@@ -463,9 +471,9 @@ export default function FatherFamilyPortal() {
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 space-y-1">
                 <div className="font-bold">বাকি ৩টি সাধারণ প্রশ্ন (১৮–২০) কমিটির পক্ষ থেকে নির্ধারিত আছে:</div>
                 <ul className="list-disc list-inside text-amber-800 space-y-0.5">
-                  <li>মায়ের পায়ের নিচে সন্তানের বেহেস্ত এটি কার উক্তি</li>
-                  <li>মা বাবার অবাধ্য হওয়া কোন প্রকারের গুনাহ</li>
-                  <li>ভাই বোনের সুসম্পর্ক দেখলে কে বেশি খুশি হন</li>
+                  <li>“মায়ের পায়ের নিচে সন্তানের বেহেশত” — এটি কার উক্তি?</li>
+                  <li>মা-বাবার অবাধ্য হওয়া কোন প্রকারের গুনাহ?</li>
+                  <li>ভাই-বোনের সুসম্পর্ক দেখলে কে সবচেয়ে বেশি খুশি হন?</li>
                 </ul>
               </div>
 

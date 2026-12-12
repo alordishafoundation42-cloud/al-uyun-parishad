@@ -538,7 +538,7 @@ exports.updateFamilyInfoPortal = async (req, res) => {
 
     let updatedDoc = null;
     if (getDBStatus()) {
-      const reg = await Registration.findById(registrationId);
+      const reg = await Registration.findById(registrationId).lean();
       if (!reg) {
         return res.status(404).json({ success: false, message: 'রেজিস্ট্রেশন পাওয়া যায়নি।' });
       }
@@ -546,7 +546,7 @@ exports.updateFamilyInfoPortal = async (req, res) => {
         return res.status(403).json({ success: false, message: 'মোবাইল নম্বর মেলেনি।' });
       }
 
-      Object.assign(reg, updates);
+      const updateQuery = { $set: updates };
 
       // Ensure participating child is listed in familyMembers if provided
       const childTrim = String(participatingChildName || '').trim();
@@ -556,16 +556,22 @@ exports.updateFamilyInfoPortal = async (req, res) => {
           ['ছেলে', 'মেয়ে', 'সন্তান'].includes(m.relationship)
         );
         if (!exists) {
-          reg.familyMembers.push({
-            name: childTrim,
-            age: 10,
-            gender: 'পুরুষ',
-            relationship: 'ছেলে'
-          });
+          updateQuery.$push = {
+            familyMembers: {
+              name: childTrim,
+              age: 10,
+              gender: 'পুরুষ',
+              relationship: 'ছেলে'
+            }
+          };
         }
       }
 
-      updatedDoc = await reg.save();
+      updatedDoc = await Registration.findByIdAndUpdate(
+        registrationId,
+        updateQuery,
+        { new: true }
+      ).lean();
     }
 
     // Also update in-memory store if present
